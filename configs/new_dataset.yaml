@@ -1,0 +1,54 @@
+experiment_name: "yelp_polarity_60k"
+framework: "pytorch"
+seeds: [42, 123, 2024]
+
+data:
+  train_path: "data/processed/train.csv"
+  val_path: "data/processed/val.csv"
+  test_path: "data/processed/test.csv"
+  sample_path: "data/sample/sample.csv"
+  max_len: 250                  # PROVISIONAL: sweep on val (like paper Fig. 3)
+  padding: "pre"
+  truncating: "pre"
+
+preprocessing:
+  lowercase: true
+  unescape_literals: true       # Yelp-specific
+  remove_punctuation: true
+  remove_stopwords: true        # literal per paper (main run)
+  keep_negations: false         # true only for the enhancement
+  lemmatization: false
+
+embedding:
+  type: "glove"
+  variant: "glove.840B.300d"
+  embedding_dim: 300
+  trainable: true
+  oov_init: "random_normal"
+  min_freq: 1
+  pad_idx: 0
+  unk_idx: 1
+
+model:
+  hidden_dim: 16
+  num_layers: 1
+  bidirectional: true
+  embedding_dropout: 0.3
+  lstm_dropout: 0.3
+  recurrent_dropout: 0.3
+  l2_reg: 0.001
+  pooling: ["global_max", "global_avg"]
+  use_mask: false
+  init: "keras_style"
+
+training:
+  optimizer: "RMSprop"
+  lr: 0.0001
+  optimizer_params:
+    alpha: 0.9
+    eps: 1.0e-7
+  weight_decay: 0.002
+  loss: "BCEWithLogitsLoss"
+  batch_size: 64
+  epochs: 70                    # upper bound; final value chosen from val curve (like Fig. 4), fixed before test
+  early_stopping: false

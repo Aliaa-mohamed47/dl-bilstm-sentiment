@@ -1,0 +1,60 @@
+experiment_name: "paper_reproduction"
+framework: "pytorch"
+seeds: [42, 123, 2024]
+
+preprocessing:
+  lowercase: true
+  remove_punctuation: true      # delete, not split (don't -> dont); digits kept
+  remove_stopwords: true        # literal per paper; A/B vs false later
+  keep_negations: false
+  lemmatization: false
+
+data:
+  padding: "pre"                # paper silent -> Keras default
+  truncating: "pre"
+
+embedding:
+  type: "glove"
+  variant: "glove.840B.300d"    # paper silent on variant
+  embedding_dim: 300
+  trainable: true               # paper silent; L2 applied on embedding => trainable
+  oov_init: "random_normal"
+  min_freq: 1                   # paper: all unique words
+  pad_idx: 0
+  unk_idx: 1
+
+model:
+  hidden_dim: 16
+  num_layers: 1
+  bidirectional: true
+  embedding_dropout: 0.3
+  lstm_dropout: 0.3
+  recurrent_dropout: 0.3
+  l2_reg: 0.001
+  pooling: ["global_max", "global_avg"]
+  use_mask: false               # paper model ignores padding mask (Keras, no mask_zero)
+  init: "keras_style"           # Glorot kernel, Orthogonal recurrent, forget bias=1
+
+training:
+  optimizer: "RMSprop"
+  lr: 0.0001
+  optimizer_params:
+    alpha: 0.9                  # Keras rho
+    eps: 1.0e-7
+  weight_decay: 0.002           # = Keras l2(0.001); applied to embedding + LSTM weights only
+  loss: "BCEWithLogitsLoss"
+  batch_size: 64
+  early_stopping: false
+  datasets:
+    mr:
+      max_len: 40
+      epochs: 70
+      eval_mode: "train_val_test"   # stratified 80/10/10, seed 42 (deviation: course rules)
+    imdb:
+      max_len: 400
+      epochs: 45
+      eval_mode: "train_val_test"   # stratified 80/10/10, seed 42 (deviation)
+    sst2:
+      max_len: 45
+      epochs: 70
+      eval_mode: "official_split"   # 6920 / 872 / 1821
