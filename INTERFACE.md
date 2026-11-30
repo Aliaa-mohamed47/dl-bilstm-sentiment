@@ -26,14 +26,12 @@ All team members MUST adhere strictly to the shapes, names, and file paths defin
 ---
 
 ## 3. Preprocessing (`src/data_preprocessing.py`)
-* **Required function:** `clean_text(text: str, remove_stopwords: bool = True, keep_negations: bool = False) -> str`
-* **Pipeline order:**
-  1. Replace literal escape sequences (`\n`, `\r`, `\t`, `\"`) with spaces.
-  2. Convert to lowercase.
-  3. Delete punctuation characters (digits are kept; `don't` becomes `dont`, no splitting).
-  4. Optionally remove English NLTK stopwords (`remove_stopwords`); `keep_negations=True` keeps negation words.
-  5. Collapse extra whitespace.
-* Tokenization after cleaning: whitespace split.
+* **Required Functions:**
+  * `clean_text_paper(text: str) -> str` (Exact paper pipeline: unescape `\n`/`\"`, lowercase, remove punctuation, remove all NLTK stopwords, no lemmatization).
+  * `clean_text_improved(text: str) -> str` (Bonus pipeline: unescape HTML/literals, expand negation contractions, normalize 3+ repeated chars, remove punctuation/digits, preserve negation words).
+  * `preprocess_text(text: str, mode: str = "paper") -> str` (Unified wrapper used by `dataset_loader.py` and `app.py`).
+* **Empty String Safety:** Verified `0` empty rows on Train (48k); if `preprocess_text` ever returns `""` on custom input, `dataset_loader.py` maps it to `<UNK>` (`index = 1`).
+
 
 ---
 
