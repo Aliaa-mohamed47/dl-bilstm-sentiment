@@ -1,0 +1,1197 @@
+device: cuda | dataset: mr | seed: 2024 | epochs: 70
+loading data and GloVe (takes a few minutes)...
+[dataset_loader] GloVe coverage: 15824/16396 (96.5%)
+sizes: train 8529  val 1066  test 1067  vocab 16398
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 1/70  train_loss 0.6930  train_acc 0.5046  val_loss 0.6912  val_acc 0.4981  time 10s (remaining ~12 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 2/70  train_loss 0.6888  train_acc 0.5318  val_loss 0.6871  val_acc 0.5300  time 10s (remaining ~11 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 3/70  train_loss 0.6842  train_acc 0.5950  val_loss 0.6821  val_acc 0.5947  time 10s (remaining ~11 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 4/70  train_loss 0.6794  train_acc 0.6281  val_loss 0.6755  val_acc 0.6435  time 10s (remaining ~11 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 5/70  train_loss 0.6725  train_acc 0.6529  val_loss 0.6670  val_acc 0.6886  time 10s (remaining ~10 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 6/70  train_loss 0.6636  train_acc 0.6780  val_loss 0.6557  val_acc 0.7026  time 10s (remaining ~10 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 7/70  train_loss 0.6517  train_acc 0.6866  val_loss 0.6409  val_acc 0.7129  time 10s (remaining ~10 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 8/70  train_loss 0.6360  train_acc 0.6975  val_loss 0.6227  val_acc 0.7092  time 10s (remaining ~10 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 9/70  train_loss 0.6179  train_acc 0.6984  val_loss 0.6024  val_acc 0.7186  time 10s (remaining ~10 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 10/70  train_loss 0.6016  train_acc 0.7052  val_loss 0.5836  val_acc 0.7251  time 10s (remaining ~10 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 11/70  train_loss 0.5872  train_acc 0.7081  val_loss 0.5665  val_acc 0.7289  time 10s (remaining ~10 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 12/70  train_loss 0.5760  train_acc 0.7104  val_loss 0.5558  val_acc 0.7308  time 10s (remaining ~9 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 13/70  train_loss 0.5645  train_acc 0.7206  val_loss 0.5472  val_acc 0.7373  time 10s (remaining ~9 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 14/70  train_loss 0.5556  train_acc 0.7265  val_loss 0.5392  val_acc 0.7355  time 10s (remaining ~9 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 15/70  train_loss 0.5603  train_acc 0.7170  val_loss 0.5365  val_acc 0.7392  time 10s (remaining ~9 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 16/70  train_loss 0.5548  train_acc 0.7197  val_loss 0.5343  val_acc 0.7439  time 10s (remaining ~9 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 17/70  train_loss 0.5499  train_acc 0.7260  val_loss 0.5303  val_acc 0.7411  time 10s (remaining ~9 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 18/70  train_loss 0.5515  train_acc 0.7231  val_loss 0.5287  val_acc 0.7430  time 10s (remaining ~8 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 19/70  train_loss 0.5477  train_acc 0.7331  val_loss 0.5260  val_acc 0.7420  time 10s (remaining ~8 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 20/70  train_loss 0.5388  train_acc 0.7367  val_loss 0.5236  val_acc 0.7448  time 10s (remaining ~8 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 21/70  train_loss 0.5405  train_acc 0.7360  val_loss 0.5223  val_acc 0.7411  time 10s (remaining ~8 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 22/70  train_loss 0.5392  train_acc 0.7372  val_loss 0.5208  val_acc 0.7373  time 10s (remaining ~8 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 23/70  train_loss 0.5289  train_acc 0.7446  val_loss 0.5189  val_acc 0.7336  time 10s (remaining ~8 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 24/70  train_loss 0.5322  train_acc 0.7457  val_loss 0.5196  val_acc 0.7364  time 10s (remaining ~7 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 25/70  train_loss 0.5357  train_acc 0.7370  val_loss 0.5192  val_acc 0.7373  time 10s (remaining ~7 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 26/70  train_loss 0.5311  train_acc 0.7429  val_loss 0.5179  val_acc 0.7402  time 10s (remaining ~7 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 27/70  train_loss 0.5241  train_acc 0.7437  val_loss 0.5185  val_acc 0.7402  time 10s (remaining ~7 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 28/70  train_loss 0.5219  train_acc 0.7487  val_loss 0.5159  val_acc 0.7392  time 10s (remaining ~7 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 29/70  train_loss 0.5266  train_acc 0.7467  val_loss 0.5164  val_acc 0.7364  time 10s (remaining ~7 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 30/70  train_loss 0.5249  train_acc 0.7479  val_loss 0.5180  val_acc 0.7373  time 10s (remaining ~6 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 31/70  train_loss 0.5208  train_acc 0.7534  val_loss 0.5178  val_acc 0.7383  time 10s (remaining ~6 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 32/70  train_loss 0.5226  train_acc 0.7517  val_loss 0.5183  val_acc 0.7430  time 10s (remaining ~6 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 33/70  train_loss 0.5207  train_acc 0.7523  val_loss 0.5182  val_acc 0.7430  time 10s (remaining ~6 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 34/70  train_loss 0.5184  train_acc 0.7490  val_loss 0.5177  val_acc 0.7477  time 10s (remaining ~6 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 35/70  train_loss 0.5145  train_acc 0.7561  val_loss 0.5175  val_acc 0.7458  time 10s (remaining ~6 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 36/70  train_loss 0.5130  train_acc 0.7585  val_loss 0.5181  val_acc 0.7495  time 10s (remaining ~5 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 37/70  train_loss 0.5128  train_acc 0.7544  val_loss 0.5193  val_acc 0.7477  time 10s (remaining ~5 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 38/70  train_loss 0.5124  train_acc 0.7603  val_loss 0.5191  val_acc 0.7439  time 10s (remaining ~5 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 39/70  train_loss 0.5101  train_acc 0.7602  val_loss 0.5183  val_acc 0.7420  time 10s (remaining ~5 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 40/70  train_loss 0.5117  train_acc 0.7620  val_loss 0.5191  val_acc 0.7439  time 10s (remaining ~5 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 41/70  train_loss 0.5033  train_acc 0.7673  val_loss 0.5188  val_acc 0.7439  time 10s (remaining ~5 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 42/70  train_loss 0.5041  train_acc 0.7623  val_loss 0.5185  val_acc 0.7505  time 10s (remaining ~5 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 43/70  train_loss 0.5072  train_acc 0.7622  val_loss 0.5197  val_acc 0.7467  time 10s (remaining ~4 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 44/70  train_loss 0.5023  train_acc 0.7662  val_loss 0.5203  val_acc 0.7420  time 10s (remaining ~4 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 45/70  train_loss 0.5016  train_acc 0.7646  val_loss 0.5207  val_acc 0.7439  time 10s (remaining ~4 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 46/70  train_loss 0.5024  train_acc 0.7661  val_loss 0.5231  val_acc 0.7430  time 10s (remaining ~4 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 47/70  train_loss 0.4992  train_acc 0.7687  val_loss 0.5232  val_acc 0.7448  time 10s (remaining ~4 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 48/70  train_loss 0.4964  train_acc 0.7671  val_loss 0.5240  val_acc 0.7458  time 10s (remaining ~4 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 49/70  train_loss 0.4905  train_acc 0.7722  val_loss 0.5252  val_acc 0.7439  time 10s (remaining ~3 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 50/70  train_loss 0.4948  train_acc 0.7694  val_loss 0.5274  val_acc 0.7392  time 10s (remaining ~3 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 51/70  train_loss 0.4945  train_acc 0.7718  val_loss 0.5289  val_acc 0.7355  time 10s (remaining ~3 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 52/70  train_loss 0.4898  train_acc 0.7744  val_loss 0.5278  val_acc 0.7486  time 10s (remaining ~3 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 53/70  train_loss 0.4891  train_acc 0.7783  val_loss 0.5290  val_acc 0.7402  time 10s (remaining ~3 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 54/70  train_loss 0.4820  train_acc 0.7829  val_loss 0.5297  val_acc 0.7364  time 10s (remaining ~3 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 55/70  train_loss 0.4843  train_acc 0.7768  val_loss 0.5306  val_acc 0.7355  time 10s (remaining ~2 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 56/70  train_loss 0.4826  train_acc 0.7770  val_loss 0.5325  val_acc 0.7298  time 10s (remaining ~2 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 57/70  train_loss 0.4799  train_acc 0.7795  val_loss 0.5304  val_acc 0.7495  time 10s (remaining ~2 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 58/70  train_loss 0.4815  train_acc 0.7793  val_loss 0.5319  val_acc 0.7411  time 10s (remaining ~2 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 59/70  train_loss 0.4763  train_acc 0.7815  val_loss 0.5317  val_acc 0.7373  time 10s (remaining ~2 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 60/70  train_loss 0.4808  train_acc 0.7803  val_loss 0.5322  val_acc 0.7411  time 10s (remaining ~2 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 61/70  train_loss 0.4749  train_acc 0.7826  val_loss 0.5363  val_acc 0.7280  time 10s (remaining ~1 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 62/70  train_loss 0.4731  train_acc 0.7920  val_loss 0.5347  val_acc 0.7383  time 10s (remaining ~1 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 63/70  train_loss 0.4750  train_acc 0.7820  val_loss 0.5348  val_acc 0.7355  time 10s (remaining ~1 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 64/70  train_loss 0.4764  train_acc 0.7838  val_loss 0.5358  val_acc 0.7373  time 10s (remaining ~1 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 65/70  train_loss 0.4690  train_acc 0.7902  val_loss 0.5369  val_acc 0.7298  time 10s (remaining ~1 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 66/70  train_loss 0.4707  train_acc 0.7865  val_loss 0.5370  val_acc 0.7373  time 10s (remaining ~1 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 67/70  train_loss 0.4680  train_acc 0.7884  val_loss 0.5361  val_acc 0.7364  time 10s (remaining ~0 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 68/70  train_loss 0.4629  train_acc 0.7941  val_loss 0.5383  val_acc 0.7326  time 10s (remaining ~0 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 69/70  train_loss 0.4637  train_acc 0.7909  val_loss 0.5374  val_acc 0.7289  time 10s (remaining ~0 min)
+
+  batch 10/134
+  batch 20/134
+  batch 30/134
+  batch 40/134
+  batch 50/134
+  batch 60/134
+  batch 70/134
+  batch 80/134
+  batch 90/134
+  batch 100/134
+  batch 110/134
+  batch 120/134
+  batch 130/134
+  batch 134/134
+                              
+epoch 70/70  train_loss 0.4617  train_acc 0.7936  val_loss 0.5371  val_acc 0.7326  time 10s (remaining ~0 min)
+evaluating the best val_loss epoch: 28
+VAL : accuracy 73.921  precision 73.943  recall 73.921  F1 73.915  (macro, %)
+TEST: accuracy 75.726  precision 75.729  recall 75.726  F1 75.726  (macro, %)
