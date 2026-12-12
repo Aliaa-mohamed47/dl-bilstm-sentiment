@@ -47,9 +47,18 @@ FIGURES_DIR = "results/figures"
 # Loading and thresholding
 # --------------------------------------------------------------------------- #
 def load_predictions(path: str):
-    """Load ``y_true`` and ``y_prob`` from a .npz prediction file."""
+    """Load ``y_true`` and ``y_prob`` from a .npz prediction file with range checks."""
     data = np.load(path)
-    return data["y_true"].astype(int), data["y_prob"].astype(float)
+    y_true = data["y_true"].astype(int)
+    y_prob = data["y_prob"].astype(float)
+    if y_true.shape != y_prob.shape:
+        raise ValueError(f"Shape mismatch in {path}: y_true {y_true.shape} vs y_prob {y_prob.shape}")
+    if np.any(y_prob < 0.0) or np.any(y_prob > 1.0):
+        raise ValueError(
+            f"y_prob in {path} contains values outside [0, 1] "
+            f"(min={y_prob.min():.4f}, max={y_prob.max():.4f}). Apply sigmoid before saving!"
+        )
+    return y_true, y_prob
 
 
 def probs_to_labels(y_prob, threshold: float = THRESHOLD) -> np.ndarray:
@@ -209,7 +218,7 @@ SUMMARY_COLUMNS = [
 
 def build_summary(models, dataset: str, seeds=SEEDS, metrics_dir: str = METRICS_DIR,
                   save_path: str = None) -> pd.DataFrame:
-    """One row per model, 'Mean ± Std' (in %) over seeds. Saves summary_results.csv."""
+    """Merge/update one row per (Model, Dataset), 'Mean ± Std' (in %) over seeds."""
     rows = []
     for model in models:
         try:
@@ -222,9 +231,21 @@ def build_summary(models, dataset: str, seeds=SEEDS, metrics_dir: str = METRICS_
             row[title] = format_mean_std([m[key] for m in all_metrics])
         rows.append(row)
 
-    summary = pd.DataFrame(rows)
+    new_df = pd.DataFrame(rows)
     save_path = save_path or os.path.join(metrics_dir, "summary_results.csv")
     os.makedirs(os.path.dirname(save_path), exist_ok=True)
+
+    if os.path.exists(save_path) and os.path.getsize(save_path) > 0:
+        old_df = pd.read_csv(save_path)
+        if not new_df.empty and not old_df.empty:
+            keys = set(zip(new_df["Model"], new_df["Dataset"]))
+            keep = ~old_df.apply(lambda r: (r["Model"], r["Dataset"]) in keys, axis=1)
+            summary = pd.concat([old_df[keep], new_df], ignore_index=True)
+        else:
+            summary = old_df if new_df.empty else new_df
+    else:
+        summary = new_df
+
     summary.to_csv(save_path, index=False)
     print(f"[saved] {save_path}")
     return summary
@@ -290,7 +311,7 @@ def plot_history(history_csv: str, title: str, save_path: str = None):
 
 def plot_all(models, dataset: str, seeds=SEEDS, metrics_dir: str = METRICS_DIR,
              figures_dir: str = FIGURES_DIR):
-    """Confusion matrix (mean over seeds) per model + training curves when a history exists."""
+    """Confusion matrix (mean over seeds) per model + training curves for first available seed."""
     for model in models:
         try:
             _, cm_mean = evaluate_seeds(model, dataset, seeds, metrics_dir)
@@ -310,6 +331,7 @@ def plot_all(models, dataset: str, seeds=SEEDS, metrics_dir: str = METRICS_DIR,
                     title=f"{model} - {dataset} (seed {seed})",
                     save_path=os.path.join(figures_dir, f"curves_{model}_{dataset}_seed{seed}.png"),
                 )
+                break
 
 
 def print_paper_style_table(model: str, dataset: str, seed: int = SEEDS[0],

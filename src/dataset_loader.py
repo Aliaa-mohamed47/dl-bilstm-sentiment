@@ -16,11 +16,8 @@ PAD, UNK = "<PAD>", "<UNK>"
 PAD_IDX, UNK_IDX = 0, 1
 
 CACHE_DIR = os.path.join("models", "cache")
-VOCAB_CACHE = os.path.join(CACHE_DIR, "vocab.json")
-EMB_CACHE = os.path.join(CACHE_DIR, "emb_matrix.npy")
 
-# The cache files are shared, so OOV rows must not depend on the run seed.
-# Otherwise a matrix cached by seed 42 would silently be reused by seed 123.
+# The cache files are shared across seeds, so OOV rows must not depend on the run seed.
 OOV_SEED = 42
 OOV_STD = 0.1
 
@@ -100,19 +97,22 @@ def build_emb_matrix(vocab, glove_path, dim=300):
     return emb
 
 
-def _load_or_build_emb(vocab, glove_path, dim):
-    """Reuse the cache only if it belongs to exactly this vocabulary."""
-    if os.path.exists(VOCAB_CACHE) and os.path.exists(EMB_CACHE):
-        with open(VOCAB_CACHE, "r", encoding="utf-8") as f:
+def _load_or_build_emb(vocab, glove_path, dim, cache_subdir=CACHE_DIR):
+    """Reuse the cache only if it belongs to this (dataset, mode) and vocabulary."""
+    vocab_cache = os.path.join(cache_subdir, "vocab.json")
+    emb_cache = os.path.join(cache_subdir, "emb_matrix.npy")
+
+    if os.path.exists(vocab_cache) and os.path.exists(emb_cache):
+        with open(vocab_cache, "r", encoding="utf-8") as f:
             cached_vocab = json.load(f)
-        emb = np.load(EMB_CACHE)
+        emb = np.load(emb_cache)
         if cached_vocab == vocab and emb.shape == (len(vocab), dim):
             return emb
     emb = build_emb_matrix(vocab, glove_path, dim)
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    with open(VOCAB_CACHE, "w", encoding="utf-8") as f:
+    os.makedirs(cache_subdir, exist_ok=True)
+    with open(vocab_cache, "w", encoding="utf-8") as f:
         json.dump(vocab, f, ensure_ascii=False)
-    np.save(EMB_CACHE, emb)
+    np.save(emb_cache, emb)
     return emb
 
 
@@ -120,7 +120,7 @@ def _load_or_build_emb(vocab, glove_path, dim):
 # Public entry point
 # --------------------------------------------------------------------------- #
 def _make_loader(x, y, batch_size, shuffle, generator=None):
-    x = torch.from_numpy(x)                      # LongTensor (N, L)
+    x = torch.from_numpy(x).long()               # LongTensor (N, L)
     mask = (x != PAD_IDX).float()                # FloatTensor (N, L)
     y = torch.from_numpy(y).float()              # FloatTensor (N,)
     return DataLoader(
@@ -134,21 +134,27 @@ def _make_loader(x, y, batch_size, shuffle, generator=None):
 
 def get_dataloaders(cfg, seed):
     data_cfg = cfg["data"]
+    dataset_name = cfg.get("dataset", "yelp")
     mode = cfg.get("preprocessing", {}).get("mode", "paper")   # "paper" | "improved"
     emb_cfg = cfg["embedding"]
     batch_size = cfg["training"].get("batch_size", 64)
     max_len = data_cfg["max_len"]
     dim = emb_cfg.get("embedding_dim", 300)
-    glove_path = emb_cfg.get(
-        "path", os.path.join("data", "embeddings", emb_cfg["variant"] + ".txt")
+    glove_path = (
+        emb_cfg.get("glove_path")
+        or emb_cfg.get("path")
+        or os.path.join("data", "embeddings", emb_cfg["variant"] + ".txt")
     )
+
+    base_cache = cfg.get("paths", {}).get("cache_dir", CACHE_DIR)
+    cache_subdir = os.path.join(base_cache, f"{dataset_name}_{mode}")
 
     train_tok, y_train = _read_split(data_cfg["train_path"], mode)
     val_tok, y_val = _read_split(data_cfg["val_path"], mode)
     test_tok, y_test = _read_split(data_cfg["test_path"], mode)
 
     vocab = build_vocab(train_tok, emb_cfg.get("min_freq", 1))   # train only
-    emb_matrix = _load_or_build_emb(vocab, glove_path, dim)
+    emb_matrix = _load_or_build_emb(vocab, glove_path, dim, cache_subdir)
 
     pad = data_cfg.get("padding", "pre")
     trunc = data_cfg.get("truncating", "pre")

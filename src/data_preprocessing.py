@@ -12,20 +12,26 @@ except LookupError:
     nltk.download("stopwords", quiet=True)
     STOPWORDS = set(stopwords.words("english"))
 
-# Common negation contractions mapping (used in improved preprocessing only)
-NEGATION_CONTRACTIONS = {
-    "don't": "do not", "doesn't": "does not", "didn't": "did not",
-    "isn't": "is not", "aren't": "are not", "wasn't": "was not",
-    "weren't": "were not", "haven't": "have not", "hasn't": "has not",
-    "hadn't": "had not", "won't": "will not", "wouldn't": "would not",
-    "can't": "can not", "cannot": "can not", "couldn't": "could not",
-    "shouldn't": "should not", "mustn't": "must not", "needn't": "need not",
-    "shan't": "shall not", "mightn't": "might not", "ain't": "is not",
-    "dont": "do not", "doesnt": "does not", "didnt": "did not",
-    "isnt": "is not", "arent": "are not", "wasnt": "was not",
-    "werent": "were not", "wont": "will not", "wouldnt": "would not",
-    "cant": "can not", "couldnt": "could not", "shouldnt": "should not",
-}
+# Irregular negation contractions (applied via regex before punctuation removal)
+IRREGULAR_NEGATIONS = [
+    (r"\bwon't\b", "will not"),
+    (r"\bcan't\b", "cannot"),
+    (r"\bcannot\b", "can not"),
+    (r"\bshan't\b", "shall not"),
+    (r"\bain't\b", "is not"),
+    (r"\bwont\b", "will not"),
+    (r"\bcant\b", "can not"),
+    (r"\bdont\b", "do not"),
+    (r"\bdoesnt\b", "does not"),
+    (r"\bdidnt\b", "did not"),
+    (r"\bisnt\b", "is not"),
+    (r"\barent\b", "are not"),
+    (r"\bwasnt\b", "was not"),
+    (r"\bwerent\b", "were not"),
+    (r"\bwouldnt\b", "would not"),
+    (r"\bcouldnt\b", "could not"),
+    (r"\bshouldnt\b", "should not"),
+]
 
 KEEP_NEGATIONS = {"not", "no", "never", "neither", "nor", "against", "but", "however"}
 
@@ -33,7 +39,7 @@ KEEP_NEGATIONS = {"not", "no", "never", "neither", "nor", "against", "but", "how
 def clean_text_paper(text: str) -> str:
     """
     Exact text preprocessing pipeline from the original paper (Section IV-B):
-    1. Replace literal escape sequences (\n, \r, \t, \") with spaces.
+    1. Replace literal escape sequences (\\n, \\r, \\t, \\") with spaces.
     2. Convert text to lowercase.
     3. Remove all punctuation marks.
     4. Remove all English NLTK stopwords (no lemmatization or stemming).
@@ -51,8 +57,8 @@ def clean_text_paper(text: str) -> str:
 def clean_text_improved(text: str) -> str:
     """
     Enhanced text preprocessing pipeline for the bonus experiment:
-    1. Unescape HTML entities and literal escape sequences (\n, \r, \t, \").
-    2. Lowercase text and expand negation contractions (e.g., don't -> do not).
+    1. Unescape HTML entities, normalize curly apostrophes, and replace literal escapes.
+    2. Lowercase text and expand negation contractions via regex before punctuation removal.
     3. Normalize repeated characters exceeding two occurrences (e.g., sooooo -> soo).
     4. Remove punctuation and digits while preserving negation and contrast words.
     """
@@ -60,12 +66,14 @@ def clean_text_improved(text: str) -> str:
         text = str(text)
 
     text = html.unescape(text)
+    text = text.replace("’", "'").replace("‘", "'")
     text = text.replace("\\n", " ").replace("\\r", " ").replace("\\t", " ").replace('\\"', " ")
     text = text.lower()
 
     # Expand negation contractions before stripping punctuation
-    words = [NEGATION_CONTRACTIONS.get(w, w) for w in text.split()]
-    text = " ".join(words)
+    for pattern, repl in IRREGULAR_NEGATIONS:
+        text = re.sub(pattern, repl, text)
+    text = re.sub(r"\b([a-z]+)n't\b", r"\1 not", text)
 
     # Normalize elongated words (3 or more repeated characters -> 2 characters)
     text = re.sub(r"(.)\1{2,}", r"\1\1", text)

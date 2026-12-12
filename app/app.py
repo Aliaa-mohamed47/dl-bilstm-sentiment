@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 import torch
+import yaml
 
 try:
     import plotly.graph_objects as go
@@ -20,22 +21,26 @@ if str(ROOT) not in sys.path:
 
 from src.data_preprocessing import clean_text_paper, clean_text_improved, preprocess_text
 from src.dataset_loader import encode
-from src.bilstm_model import build_model
+from src.bilstm_model import build_model as build_paper_model
+
+try:
+    from src.improved_model import build_model as build_improved_model
+except Exception:
+    build_improved_model = build_paper_model
 
 # --------------------------------------------------------------------------- #
 # Paths & Constants
 # --------------------------------------------------------------------------- #
 MODELS_DIR = ROOT / "models"
-VOCAB_PATH = MODELS_DIR / "cache" / "vocab.json"
-EMB_PATH = MODELS_DIR / "cache" / "emb_matrix.npy"
+CACHE_DIR = MODELS_DIR / "cache"
 FIG_DIR = ROOT / "results" / "figures"
 METRICS_DIR = ROOT / "results" / "metrics"
 TRAIN_CSV = ROOT / "data" / "processed" / "train.csv"
+CFG_PATH = ROOT / "configs" / "new_dataset.yaml"
 
-IMPROVED_PREFIX = "improved_"
 EXPECTED_IMPROVED_FIGS = [
-    ("improved_cm.png", "Normalized Confusion Matrix (Enhanced Model)"),
-    ("improved_curves.png", "Training & Validation Loss/Accuracy Curves"),
+    ("cm_improved_yelp.png", "Normalized Confusion Matrix (Enhanced Model)"),
+    ("curves_improved_yelp_seed42.png", "Training & Validation Loss/Accuracy Curves"),
     ("improved_comparison.png", "Paper BiLSTM vs. Enhanced Model Comparison"),
     ("improved_paper_datasets.png", "Benchmark Evaluation (MR, SST-2, IMDb)"),
 ]
@@ -358,36 +363,52 @@ def html_table(df: pd.DataFrame):
 
 
 # --------------------------------------------------------------------------- #
-# Model & Preview Loaders
+# Config, Model & Preview Loaders
 # --------------------------------------------------------------------------- #
+def load_yaml_cfg():
+    if CFG_PATH.exists():
+        with open(CFG_PATH, "r", encoding="utf-8") as f:
+            return yaml.safe_load(f) or {}
+    return {"model": {}, "embedding": {}, "data": {"max_len": 250}}
+
+
 def find_checkpoints():
     if not MODELS_DIR.exists():
         return []
     files = [
         p for p in MODELS_DIR.rglob("*")
-        if p.suffix in {".pt", ".pth"} and "cache" not in p.parts
+        if p.suffix in {".pt", ".pth"}
+        and "cache" not in p.parts
         and "baseline" not in p.name.lower()
+        and ("yelp" in p.name.lower() or p.name.startswith("bilstm_") or p.name.startswith("improved_"))
     ]
-    return sorted(files, key=lambda p: p.stat().st_mtime, reverse=True)
+    return sorted(files, key=lambda p: (p.name != "bilstm_yelp_seed42.pt", p.name))
+
+
+def resolve_vocab_path(mode: str) -> Path:
+    candidates = [
+        CACHE_DIR / f"yelp_{mode}" / "vocab.json",
+        CACHE_DIR / f"vocab_{mode}.json",
+        CACHE_DIR / "vocab.json",
+    ]
+    for path in candidates:
+        if path.exists():
+            return path
+    raise FileNotFoundError(f"Vocabulary JSON not found in {CACHE_DIR} for mode='{mode}'.")
 
 
 @st.cache_resource(show_spinner="Loading BiLSTM checkpoint...")
-def load_real_model(ckpt_path: str):
-    if not VOCAB_PATH.exists():
-        raise FileNotFoundError("models/cache/vocab.json not found.")
-    with open(VOCAB_PATH, "r", encoding="utf-8") as f:
+def load_real_model(ckpt_path: str, mode: str):
+    vocab_file = resolve_vocab_path(mode)
+    with open(vocab_file, "r", encoding="utf-8") as f:
         vocab = json.load(f)
 
-    emb_matrix = (
-        np.load(EMB_PATH)
-        if EMB_PATH.exists()
-        else np.zeros((len(vocab), 300), dtype=np.float32)
-    )
+    emb_matrix = np.zeros((len(vocab), 300), dtype=np.float32)
+    cfg = load_yaml_cfg()
+    builder = build_improved_model if "improved" in Path(ckpt_path).name.lower() else build_paper_model
+    model = builder(cfg, emb_matrix)
 
-    cfg = {"model": {}, "embedding": {}}
-    model = build_model(cfg, emb_matrix)
-
-    ckpt = torch.load(ckpt_path, map_location="cpu")
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     state = ckpt
     if isinstance(ckpt, dict):
         for key in ("model_state_dict", "state_dict", "model"):
@@ -399,7 +420,7 @@ def load_real_model(ckpt_path: str):
     return model, vocab
 
 
-@st.cache_resource(show_spinner="Initializing baseline fallback...")
+@st.cache_resource(show_spinner="Initializing baseline preview...")
 def load_preview_model():
     if not TRAIN_CSV.exists():
         return None
@@ -422,12 +443,12 @@ def predict_real(text: str, model, vocab: dict, mode: str, max_len: int) -> floa
     tokens = preprocess_text(text, mode=mode).split()
     x = encode([tokens], vocab, max_len)
     with torch.no_grad():
-        logit = model(torch.from_numpy(x))
+        logit = model(torch.from_numpy(x).long())
         return float(torch.sigmoid(logit).item())
 
 
-def predict_preview(text: str, preview) -> float:
-    cleaned = preprocess_text(text, mode="improved")
+def predict_preview(text: str, preview, mode: str = "improved") -> float:
+    cleaned = preprocess_text(text, mode=mode)
     if preview is None:
         pos = {"good", "great", "amazing", "excellent", "love", "loved", "perfect", "friendly", "delicious", "best", "outstanding"}
         neg = {"bad", "terrible", "awful", "rude", "cold", "worst", "horrible", "dirty", "slow", "not", "disappointing", "waste"}
@@ -438,8 +459,8 @@ def predict_preview(text: str, preview) -> float:
     return float(clf.predict_proba(vec.transform([cleaned]))[0, 1])
 
 
-def compute_word_contributions(text: str, base_prob: float, predict_fn):
-    tokens = preprocess_text(text, mode="improved").split()
+def compute_word_contributions(text: str, base_prob: float, predict_fn, mode: str):
+    tokens = preprocess_text(text, mode=mode).split()
     if len(tokens) < 2:
         return pd.DataFrame()
     unique_tokens = list(dict.fromkeys(tokens))[:12]
@@ -475,7 +496,7 @@ def render_unsupported():
     """), unsafe_allow_html=True)
 
 
-def render_verdict(prob: float):
+def render_verdict(prob: float, mode: str):
     is_pos = prob >= 0.5
     conf = (prob if is_pos else 1.0 - prob) * 100.0
     low_note = (
@@ -491,7 +512,7 @@ def render_verdict(prob: float):
             <div class="v-word">{word}</div>
             <div class="v-conf"><b>{conf:.1f}%</b><span>confidence</span></div>
         </div>
-        <div class="v-meta">P(Positive) = {prob:.4f} &nbsp;·&nbsp; margin {prob - 0.5:+.4f}</div>
+        <div class="v-meta">P(Positive) = {prob:.4f} &nbsp;·&nbsp; margin {prob - 0.5:+.4f} &nbsp;·&nbsp; mode: {_html.escape(mode)}</div>
         {low_note}
         <div class="spectrum">
             <div class="spec-ends"><span class="n">NEGATIVE</span><span class="p">POSITIVE</span></div>
@@ -530,8 +551,8 @@ def list_figures():
     if not FIG_DIR.exists():
         return [], []
     imgs = sorted(p for p in FIG_DIR.iterdir() if p.suffix.lower() in IMG_EXTS)
-    improved = [p for p in imgs if p.name.startswith(IMPROVED_PREFIX)]
-    main_imgs = [p for p in imgs if not p.name.startswith(IMPROVED_PREFIX)]
+    improved = [p for p in imgs if "improved" in p.name.lower()]
+    main_imgs = [p for p in imgs if "improved" not in p.name.lower()]
     return main_imgs, improved
 
 
@@ -565,6 +586,8 @@ st.markdown(compact("""
 # --------------------------------------------------------------------------- #
 # Control panel
 # --------------------------------------------------------------------------- #
+yaml_cfg = load_yaml_cfg()
+default_max_len = int(yaml_cfg.get("data", {}).get("max_len", 250))
 checkpoints = find_checkpoints()
 model = vocab = None
 load_error = None
@@ -572,24 +595,36 @@ chosen = None
 
 with st.expander("Model & Hyperparameter Controls", expanded=True):
     ctrl1, ctrl2, ctrl3 = st.columns([1.2, 1.3, 1.5], gap="large")
+    with ctrl3:
+        if checkpoints:
+            chosen = st.selectbox("Active Checkpoint (.pt)", checkpoints, format_func=lambda p: p.name)
+            inferred_mode = "improved" if "improved" in chosen.name.lower() else "paper"
+        else:
+            st.selectbox("Active Checkpoint (.pt)", ["Baseline Preview (TF-IDF + LogReg)"], disabled=True)
+            inferred_mode = "improved"
+
     with ctrl1:
         clean_mode = st.selectbox(
             "Preprocessing Pipeline",
             ["paper", "improved"],
-            index=1,
-            help="paper: exact IEEE Access 2020 cleaning | improved: preserves negations & expands contractions",
+            index=0 if inferred_mode == "paper" else 1,
+            help="Automatically matched to checkpoint training mode (paper vs. improved).",
         )
     with ctrl2:
-        max_len = st.slider("Sequence Length (max_len)", min_value=40, max_value=400, value=250, step=10)
-    with ctrl3:
-        if checkpoints:
-            chosen = st.selectbox("Active Checkpoint (.pt)", checkpoints, format_func=lambda p: p.name)
-            try:
-                model, vocab = load_real_model(str(chosen))
-            except Exception as e:
-                load_error = str(e)
-        else:
-            st.selectbox("Active Checkpoint (.pt)", ["Baseline Preview (TF-IDF + LogReg)"], disabled=True)
+        max_len = st.slider(
+            "Sequence Length (max_len)",
+            min_value=40,
+            max_value=400,
+            value=default_max_len,
+            step=10,
+            help=f"Trained default from config: {default_max_len}",
+        )
+
+if chosen is not None:
+    try:
+        model, vocab = load_real_model(str(chosen), clean_mode)
+    except Exception as e:
+        load_error = str(e)
 
 if load_error:
     st.error(f"Checkpoint load error: {load_error}")
@@ -607,7 +642,7 @@ with k1:
 with k2:
     st.markdown(compact('<div class="kpi" style="--accent:#a78bfa"><div class="kpi-tag">Neural Backbone</div><div class="kpi-num">BiLSTM-16</div><div class="kpi-desc">GloVe 840B 300d + dual pooling</div></div>'), unsafe_allow_html=True)
 with k3:
-    st.markdown(compact('<div class="kpi" style="--accent:#34d399"><div class="kpi-tag">Trainable Params</div><div class="kpi-num">~40.7K</div><div class="kpi-desc">Custom variational LSTM cell</div></div>'), unsafe_allow_html=True)
+    st.markdown(compact('<div class="kpi" style="--accent:#34d399"><div class="kpi-tag">Trainable Params</div><div class="kpi-num">~40.6K</div><div class="kpi-desc">Excluding embedding table</div></div>'), unsafe_allow_html=True)
 with k4:
     eng_title = "BiLSTM Active" if not preview_mode else "Baseline Preview"
     eng_sub = chosen.name if (not preview_mode and chosen) else "Awaiting models/*.pt"
@@ -652,22 +687,20 @@ with tab1:
         imp_cleaned = clean_text_improved(review_input)
 
         if preview_mode:
-            prob = predict_preview(review_input, preview)
-            pred_fn = lambda t: predict_preview(t, preview)
+            prob = predict_preview(review_input, preview, clean_mode)
+            pred_fn = lambda t: predict_preview(t, preview, clean_mode)
         else:
             prob = predict_real(review_input, model, vocab, clean_mode, int(max_len))
             pred_fn = lambda t: predict_real(t, model, vocab, clean_mode, int(max_len))
 
-        is_pos = prob >= 0.5
-        confidence = prob if is_pos else (1.0 - prob)
-        imp_df = compute_word_contributions(review_input, prob, pred_fn)
+        imp_df = compute_word_contributions(review_input, prob, pred_fn, clean_mode)
 
         st.write("")
         col_left, col_right = st.columns([1.05, 1.35], gap="large")
 
         with col_left:
             section("Classification Verdict")
-            render_verdict(prob)
+            render_verdict(prob, clean_mode)
 
             st.write("")
             section("Token-Level Attribution", "Change in P(Positive) when the token is removed")
@@ -707,11 +740,11 @@ with tab1:
                 st.caption("Not enough tokens for attribution.")
 
         with col_right:
-            section("Attribution Heatmap", "The model's input, shaded by how much each word moved the prediction")
+            section("Attribution Heatmap", f"Active pipeline ({clean_mode}) tokens shaded by prediction impact")
             with st.container(border=True):
-                i_tokens = imp_cleaned.split()
-                if i_tokens:
-                    render_token_heatmap(i_tokens, imp_df)
+                active_tokens = (paper_cleaned if clean_mode == "paper" else imp_cleaned).split()
+                if active_tokens:
+                    render_token_heatmap(active_tokens, imp_df)
                 else:
                     st.code("(empty -> mapped to <UNK>)")
 
@@ -785,16 +818,18 @@ with tab2:
 # ================= TAB 3: ENHANCED MODEL & BONUS ================= #
 with tab3:
     section("Model Enhancement & Paper Benchmarks", "MR, SST-2, IMDb")
-    st.caption("Automatically renders all `improved_*` figures and metric tables placed in `results/figures/` and `results/metrics/`.")
+    st.caption("Automatically renders all enhanced model figures and metric tables placed in `results/figures/` and `results/metrics/`.")
 
-    improved_csvs = sorted(METRICS_DIR.glob("*improved*.csv")) if METRICS_DIR.exists() else []
+    improved_csvs = (
+        sorted(p for p in METRICS_DIR.glob("*improved*.csv") if not p.name.endswith("_history.csv"))
+        if METRICS_DIR.exists() else []
+    )
     if improved_csvs:
         for csv_p in improved_csvs:
             st.markdown(f"**`{csv_p.name}`**")
             html_table(pd.read_csv(csv_p))
             st.write("")
 
-    _, improved_imgs = list_figures()
     found_names = {p.name for p in improved_imgs}
     if improved_imgs:
         render_image_grid(improved_imgs, cols=2)

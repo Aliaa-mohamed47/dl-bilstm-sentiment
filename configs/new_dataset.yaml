@@ -1,4 +1,6 @@
 experiment_name: "yelp_polarity_60k"
+dataset: "yelp"
+model_name: "bilstm"
 framework: "pytorch"
 seeds: [42, 123, 2024]
 
@@ -7,36 +9,36 @@ data:
   val_path: "data/processed/val.csv"
   test_path: "data/processed/test.csv"
   sample_path: "data/sample/sample.csv"
-  max_len: 250                  # PROVISIONAL: sweep on val (like paper Fig. 3)
+  max_len: 250
   padding: "pre"
   truncating: "pre"
 
 preprocessing:
+  mode: "paper"                 # "paper" or "improved"
   lowercase: true
-  unescape_literals: true       # Yelp-specific
+  unescape_literals: true
   remove_punctuation: true
-  remove_stopwords: true        # literal per paper (main run)
-  keep_negations: false         # true only for the enhancement
+  remove_stopwords: true
+  keep_negations: false
   lemmatization: false
 
 embedding:
   type: "glove"
   variant: "glove.840B.300d"
+  glove_path: "data/embeddings/glove.840B.300d.txt"
   embedding_dim: 300
-  trainable: true
+  freeze: false                 # false = trainable embeddings
   oov_init: "random_normal"
   min_freq: 1
   pad_idx: 0
   unk_idx: 1
 
 model:
-  hidden_dim: 16
+  hidden_size: 16               # matches bilstm_model.py
   num_layers: 1
   bidirectional: true
-  embedding_dropout: 0.3
-  lstm_dropout: 0.3
-  recurrent_dropout: 0.3
-  l2_reg: 0.001
+  emb_dropout: 0.3              # matches bilstm_model.py
+  dropout: 0.3                  # variational recurrent dropout
   pooling: ["global_max", "global_avg"]
   use_mask: false
   init: "keras_style"
@@ -47,8 +49,14 @@ training:
   optimizer_params:
     alpha: 0.9
     eps: 1.0e-7
-  weight_decay: 0.002
+  weight_decay: 0.002           # L2 regularization on embedding & LSTM kernels
   loss: "BCEWithLogitsLoss"
   batch_size: 64
-  epochs: 70                    # upper bound; final value chosen from val curve (like Fig. 4), fixed before test
+  epochs: 70
   early_stopping: false
+
+paths:
+  models_dir: "models"
+  cache_dir: "models/cache"
+  metrics_dir: "results/metrics"
+  figures_dir: "results/figures"
