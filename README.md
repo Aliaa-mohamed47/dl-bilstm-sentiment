@@ -13,7 +13,8 @@ The paper was evaluated on MR, SST-2 and IMDb. Here the model is reproduced on a
 1. **Architectural enhancement:** a **2-layer BiLSTM (32 units/direction) + masked additive attention** pooling mechanism.
 2. **Negation-aware preprocessing:** contraction expansion and selective stopword filtering that keeps polarity-inverting cues (`not`, `no`, `never`, `neither`, `nor`, `against`, `but`, `however`).
 3. **Cross-lingual Arabic bonus:** **38,000 Arabic hotel reviews (HARD)** with **FastText `cc.ar.300`** embeddings and Arabic orthographic/negation normalization.
-4. **Interactive bilingual studio:** a Streamlit app with automatic English/Arabic detection, side-by-side model comparison and leave-one-out token attribution heatmaps.
+4. **Additional paper-benchmark & ablation extensions:** multi-seed experiments on **SST-2, MR, and IMDb** (with GloVe 6B), an **embedding L2-penalty ablation**, validation ablations of extra ideas on SST-2, and a **frozen DistilBERT + BiLSTM** extension.
+5. **Interactive bilingual studio:** a Streamlit app with automatic English/Arabic detection, side-by-side model comparison, leave-one-out token attribution heatmaps, and tabs for benchmarks and extensions.
 
 ---
 
@@ -28,7 +29,7 @@ The paper was evaluated on MR, SST-2 and IMDb. Here the model is reproduced on a
   - [🧪 Validation Ablation Study](#-validation-ablation-study)
   - [📊 Quantitative Test Results](#-quantitative-test-results)
     - [1. New benchmark (Yelp Polarity) and cross-lingual Arabic bonus](#1-new-benchmark-yelp-polarity-and-cross-lingual-arabic-bonus)
-    - [2. Preliminary experiments on the original paper datasets](#2-preliminary-experiments-on-the-original-paper-datasets)
+    - [2. Paper datasets (SST-2, MR, IMDb), embedding L2 ablation \& DistilBERT extension](#2-paper-datasets-sst-2-mr-imdb-embedding-l2-ablation--distilbert-extension)
   - [📈 Visual Comparisons \& Diagnostics](#-visual-comparisons--diagnostics)
   - [🚀 Setup \& Reproduction Guide](#-setup--reproduction-guide)
     - [1. Install dependencies](#1-install-dependencies)
@@ -70,6 +71,7 @@ The paper was evaluated on MR, SST-2 and IMDb. Here the model is reproduced on a
 | :--- | :--- | :--- |
 | **Yelp Polarity (new dataset)** | [Hugging Face `yelp_polarity`](https://huggingface.co/datasets/fancyzhx/yelp_polarity) | Balanced 60,000 subset (`48K` train / `6K` val / `6K` test) |
 | **HARD Arabic Reviews (bonus)** | [GitHub `elnagara/HARD-Arabic-Dataset`](https://github.com/elnagara/HARD-Arabic-Dataset) | Balanced 38,000 subset (`30K` train / `4K` val / `4K` test) |
+| **SST-2, MR & IMDb (paper datasets)** | Paper benchmarks (`SST-2`, `MR`, `IMDb`) | Used in extended GloVe 6B, L2 ablation & DistilBERT runs |
 | **GloVe 840B 300d (English)** | [Stanford NLP `glove.840B.300d.zip`](https://nlp.stanford.edu/data/glove.840B.300d.zip) | Extract the `.txt` into `data/embeddings/` |
 | **FastText `cc.ar.300` (Arabic)** | [Meta FastText `cc.ar.300.vec.gz`](https://dl.fbaipublicfiles.com/fasttext/vectors-crawl/cc.ar.300.vec.gz) | Extract the `.vec` into `data/embeddings/` |
 
@@ -108,15 +110,19 @@ All architectural and preprocessing decisions were validated on the **Yelp valid
 | Negative | 96.30 | 88.70 | 92.34 |
 | Positive | 89.27 | 96.50 | 92.75 |
 
-### 2. Preliminary experiments on the original paper datasets
+### 2. Paper datasets (SST-2, MR, IMDb), embedding L2 ablation & DistilBERT extension
 
-These runs come from an earlier exploratory notebook with a different recipe and are **not** part of the controlled protocol. All are below the paper, so we make no claim of beating it.
+Additional experiments on the paper datasets using **GloVe 6B 300d** (seeds `42, 123, 2024` unless noted):
 
-| Dataset | Paper Reported (Hameed 2020) | Preliminary Setup (`lr=2e-4`, GloVe 6B) | Notes |
-| :--- | :---: | :---: | :--- |
-| **MR (Movie Reviews)** | `80.50%` | `78.42 ± 0.45%` (3 seeds) | Short sentence-level polarity |
-| **SST-2** | `85.78%` | `83.95 ± 0.31%` (3 seeds) | Phrase-level benchmark |
-| **IMDb** | `90.59%` | `88.74%` (1 seed) | Long document reviews |
+| Dataset | Paper Reported | Paper Model (ours, L2 on emb) | No L2 on Embedding | Improved 2L + Attn (GloVe 6B) | Frozen DistilBERT + BiLSTM (extension) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **SST-2** | `85.78%` | `79.17 ± 0.25%` (3 seeds) | `82.52 ± 0.40%` (3 seeds) | `82.48 ± 0.45%` (3 seeds) | `87.86 ± 0.31%` (3 seeds) |
+| **MR** | `80.50%` | `75.98 ± 0.29%` (3 seeds) | `78.01 ± 0.31%` (3 seeds) | `78.07 ± 0.61%` (3 seeds) | `83.26 ± 0.12%` (3 seeds) |
+| **IMDb** | `90.59%` | `89.16%` (1 seed) | — | `91.10%` (1 seed; `91.09 ± 0.16%` earlier 3-seed) | `91.54%` (1 seed; `91.61 ± 0.15%` earlier 3-seed) |
+
+* **Embedding L2 finding:** Removing the L2 penalty from the embedding table accounts for most of the test gain over the reproduced paper baseline, while adding 2-layer BiLSTM + attention on top of no-L2 gives minimal extra test change.
+* **Rejected validation ideas on SST-2 (3 seeds unless noted):** Freezing embeddings (`83.07 ± 0.24%`), residual connection between LSTM layers (`82.99 ± 0.42%`), freeze + residual (`82.91 ± 0.66%`), label smoothing 0.1 (`83.03%`, seed 42), 4-head attention (`82.68%`, seed 42), `--prep sst` (`82.38 ± 0.60%`), and model ensembling were all rejected against the pre-set `83.15%` validation acceptance bar.
+* **DistilBERT extension:** Uses pretrained `distilbert-base-uncased` features with a 2-layer BiLSTM (128 units/dir) + attention; reported separately because it uses external pretrained representations.
 
 ---
 
@@ -191,9 +197,8 @@ streamlit run app/app.py
 | **Waad** | Data loading pipeline (`src/dataset_loader.py`: vocabulary, pretrained embeddings, and DataLoaders) |
 | **Amr** | Core training loop (`src/train.py`), utilities (`src/utils.py`), repository setup/README/requirements, and report compilation |
 | **Sama** | Baseline model (`src/baseline_model.py`), evaluation pipeline (`src/evaluate.py`), and result figures |
-| **Jehad** | Enhanced model (`src/improved_model.py`: 2-layer BiLSTM + attention) and multi-seed (`42`, `123`, `2024`) bonus experiments |
+| **Jehad** | Enhanced model (`src/improved_model.py`: 2-layer BiLSTM + attention), multi-seed (`42`, `123`, `2024`) experiments on paper datasets (SST-2, MR, IMDb), embedding L2 ablation, SST-2 validation ablations, and frozen DistilBERT + BiLSTM extension |
 | **Alaa** | Paper model (`src/bilstm_model.py`: single-layer BiLSTM) and architecture block diagrams |
-
 
 ---
 

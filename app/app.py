@@ -771,7 +771,6 @@ with tab1:
 
         imp_df = compute_word_contributions(review_input, prob, pred_fn, active_en_mode)
 
-        # Side-by-side comparison across all 3 Yelp model variants
         paper_ckpt = MODELS_DIR / "bilstm_yelp_seed42.pt"
         imp_ckpt = MODELS_DIR / "improved_yelp_seed42.pt"
         neg_ckpt = MODELS_DIR / "improved_yelp_seed42_negaware.pt"
@@ -926,7 +925,7 @@ with tab2:
 
     st.divider()
     section("Paper Reproduction Evaluation Figures")
-    main_imgs, improved_imgs = list_figures()
+    main_imgs, _ = list_figures()
     if main_imgs:
         render_image_grid(main_imgs, cols=2)
     else:
@@ -934,13 +933,13 @@ with tab2:
 
 # ================= TAB 3: ENHANCED MODEL & BONUS ================= #
 with tab3:
-    section("Complete Benchmark Summary Table", "All 5 evaluated models across Yelp Polarity (3 seeds) & Arabic Reviews (seed 42)")
+    section("Complete Benchmark Summary Table", "All evaluated models across Yelp Polarity (3 seeds) & Arabic Reviews (seed 42)")
     summary_path = METRICS_DIR / "summary_results.csv"
     if summary_path.exists():
         html_table(pd.read_csv(summary_path))
 
     st.divider()
-    section("Model Comparisons & Cross-Lingual Results", "Yelp Ablation Study & English vs. Arabic Generalization")
+    section("Model Comparisons & Cross-Lingual Results", "Yelp Ablation Study, Paper Benchmarks & English vs. Arabic Generalization")
 
     comp_imgs = [
         p for p in [
@@ -963,10 +962,55 @@ with tab3:
     )
     if improved_csvs:
         st.divider()
-        section("Paper Datasets Benchmark (MR, SST-2, IMDb)")
+        section("Saved Benchmark CSVs")
         for csv_p in improved_csvs:
             html_table(pd.read_csv(csv_p))
             st.write("")
+
+    st.divider()
+    section("Paper Datasets (SST-2, MR, IMDb), L2 Ablation & DistilBERT Extension", "GloVe 6B multi-seed runs & additional experiments")
+    paper_ext_df = pd.DataFrame([
+        {
+            "Dataset": "SST-2",
+            "Paper Reported": "85.78%",
+            "Paper Model (L2 on emb)": "79.17 ± 0.25% (3 seeds)",
+            "No L2 on Embedding": "82.52 ± 0.40% (3 seeds)",
+            "Improved 2L + Attn": "82.48 ± 0.45% (3 seeds)",
+            "Frozen DistilBERT + BiLSTM": "87.86 ± 0.31% (3 seeds)",
+        },
+        {
+            "Dataset": "MR",
+            "Paper Reported": "80.50%",
+            "Paper Model (L2 on emb)": "75.98 ± 0.29% (3 seeds)",
+            "No L2 on Embedding": "78.01 ± 0.31% (3 seeds)",
+            "Improved 2L + Attn": "78.07 ± 0.61% (3 seeds)",
+            "Frozen DistilBERT + BiLSTM": "83.26 ± 0.12% (3 seeds)",
+        },
+        {
+            "Dataset": "IMDb",
+            "Paper Reported": "90.59%",
+            "Paper Model (L2 on emb)": "89.16% (1 seed)",
+            "No L2 on Embedding": "—",
+            "Improved 2L + Attn": "91.10% (1 seed)",
+            "Frozen DistilBERT + BiLSTM": "91.54% (1 seed)",
+        },
+    ])
+    html_table(paper_ext_df)
+
+    st.write("")
+    section("SST-2 Validation Ablation of Extra Ideas", "Evaluated against pre-set 83.15% threshold (3 seeds unless noted)")
+    sst2_ablation_df = pd.DataFrame([
+        {"Idea (SST-2 Val)": "Reference: Improved model (CPU)", "Mean ± Std": "82.57 ± 0.58", "Status": "Frozen config"},
+        {"Idea (SST-2 Val)": "Freeze embedding", "Mean ± Std": "83.07 ± 0.24", "Status": "Rejected (< 83.15)"},
+        {"Idea (SST-2 Val)": "Residual connection (2 LSTM layers)", "Mean ± Std": "82.99 ± 0.42", "Status": "Rejected"},
+        {"Idea (SST-2 Val)": "Freeze embedding + residual", "Mean ± Std": "82.91 ± 0.66", "Status": "Rejected"},
+        {"Idea (SST-2 Val)": "Label smoothing 0.1 (seed 42)", "Mean ± Std": "83.03", "Status": "Not completed / no gain"},
+        {"Idea (SST-2 Val)": "4-head attention (seed 42)", "Mean ± Std": "82.68", "Status": "Not completed / no gain"},
+        {"Idea (SST-2 Val)": "Preprocessing (--prep sst)", "Mean ± Std": "82.38 ± 0.60", "Status": "Rejected"},
+        {"Idea (SST-2 Val)": "Model ensembling", "Mean ± Std": "No consistent gain", "Status": "Rejected"},
+    ])
+    html_table(sst2_ablation_df)
+    st.caption("Note: Removing embedding L2 explains most of the gain over the reproduced paper model; DistilBERT uses external pretrained weights and is reported separately.")
 
 # ================= TAB 4: ARCHITECTURE & AUDIT ================= #
 with tab4:
