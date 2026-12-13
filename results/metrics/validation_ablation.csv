@@ -1,0 +1,4 @@
+Variant,Best Val Acc (%),Final Val Acc (%)
+1. Paper BiLSTM-16 (3 seeds),90.18 ± 0.08,90.18 ± 0.08
+2. 2L BiLSTM-32 + Attention (3 seeds),91.12 ± 0.08,91.07 ± 0.14
+3. 2L BiLSTM-32 + Attn + Negation-Aware (3 seeds),91.22 ± 0.26,90.99 ± 0.07

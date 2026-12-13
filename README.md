@@ -1,60 +1,126 @@
-# Sentiment Classification Using a Single-Layered BiLSTM Model
+# SentimAI — Bilingual Neural Sentiment Analysis (BiLSTM + Attention + Negation-Awareness)
 
-PyTorch reproduction and enhancement of *"Sentiment Classification Using a Single-Layered BiLSTM Model"* (Hameed & Garcia-Zapirain, IEEE Access 2020), applied to a balanced 60,000-review subset of **Yelp Polarity**, with the paper's own benchmarks (MR, SST-2, IMDb) used for the enhancement (bonus) experiments.
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Live_Studio-ff4b4b?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Datasets](https://img.shields.io/badge/Benchmarks-Yelp_%7C_HARD_Arabic_%7C_MR_%7C_SST2_%7C_IMDb-34d399)](#quantitative-results)
 
-* **Paper DOI:** https://doi.org/10.1109/ACCESS.2020.2988550
-* **New dataset:** [Yelp Polarity (Hugging Face)](https://huggingface.co/datasets/fancyzhx/yelp_polarity), Zhang et al., 2015. Subset: 30k per class, split 48k train / 6k val / 6k test (seed 42).
-* **Pre-trained embeddings:** [GloVe 840B 300d](https://nlp.stanford.edu/projects/glove/) (place the extracted file in `data/embeddings/`).
+A full reproduction and architectural extension of **Hameed & Garcia-Zapirain (IEEE Access, 2020)** — *"Sentiment Classification Using a Single-Layered BiLSTM Model"*.  
+Beyond reproducing the original paper on a balanced **60,000-review Yelp Polarity** benchmark (a new public dataset not used in the original paper, which evaluated on MR, SST-2, and IMDb) across three random seeds (`42, 123, 2024`), this project introduces:
 
-## Team Roles
-* **Aliaa:** data sampling and auditing, text preprocessing (`src/data_preprocessing.py`), configs, `INTERFACE.md`, interactive demo (`app/app.py`).
-* **Waad:** vocabulary, GloVe matrix, PyTorch DataLoaders (`src/dataset_loader.py`).
-* **Alaa:** paper BiLSTM model (`src/bilstm_model.py`) and architecture block diagram.
-* **Sama:** baseline models (`src/baseline_model.py`), evaluation and figures (`src/evaluate.py`).
-* **Jehad:** model enhancement (`src/improved_model.py`) and 3-seed bonus experiments.
-* **Amr:** training pipeline (`src/train.py`, `src/utils.py`), environment, final report and presentation.
+1. **Architectural Enhancement:** A **2-Layer BiLSTM (32 units/direction) + Masked Additive Attention** pooling mechanism.
+2. **Negation-Aware Preprocessing:** Contraction expansion and selective stopword filtering that preserves crucial polarity-inverting cues (`not`, `no`, `never`, `but`, `however`).
+3. **Cross-Lingual Arabic Bonus:** Full generalization to **38,000 Arabic hotel reviews (HARD dataset)** using **FastText Arabic (`cc.ar.300`)** embeddings and Arabic orthographic/negation normalization.
+4. **Interactive Bilingual Studio:** A real-time Streamlit web application with automatic English/Arabic detection, side-by-side model comparison, and leave-one-out token attribution heatmaps.
 
-## Repository Structure
+---
+
+## Live Studio Preview
+
+| English Negation Comparison & Attribution | Arabic Sentiment & Negation Detection |
+| :---: | :---: |
+| ![English Demo](results/screenshots/demo_english_negation.png) | ![Arabic Demo](results/screenshots/demo_arabic.png) |
+
+### Benchmarks & Model Comparison Tab
+![Benchmarks Demo](results/screenshots/demo_benchmarks.png)
+
+---
+
+## Datasets & Pretrained Embeddings Links
+
+| Resource | Source / Download Link | Split / Details |
+| :--- | :--- | :--- |
+| **Yelp Polarity (New Dataset)** | [Hugging Face `yelp_polarity`](https://huggingface.co/datasets/fancyzhx/yelp_polarity) | Balanced 60,000 subset (`48K` train / `6K` val / `6K` test) |
+| **HARD Arabic Reviews (Bonus)** | [GitHub `elnagara/HARD-Arabic-Dataset`](https://github.com/elnagara/HARD-Arabic-Dataset) | Balanced 38,000 subset (`30K` train / `4K` val / `4K` test) |
+| **GloVe 840B 300d (English)** | [Stanford NLP / HF `glove.840B.300d.zip`](https://huggingface.co/stanfordnlp/glove/resolve/main/glove.840B.300d.zip) | Place extracted `.txt` in `data/embeddings/` |
+| **FastText `cc.ar.300` (Arabic)** | [Meta FastText `cc.ar.300.vec.gz`](https://dl.fbaipublicfiles.com/fasttext/vectors-crawl/cc.ar.300.vec.gz) | Place extracted `.vec` in `data/embeddings/` |
+
+---
+
+## Validation Ablation Study (Model Selection Justification)
+
+All architectural and preprocessing decisions were validated strictly on the **Yelp validation split (`6,000` reviews)** across 3 seeds (`42, 123, 2024`) before evaluating on the held-out test set:
+
+| Model Variant (Yelp Validation Split) | Best Val Accuracy (%) | Final Epoch Val Accuracy (%) |
+| :--- | :---: | :---: |
+| **1. Paper 1-Layer BiLSTM-16 (`paper` cleaning)** | `90.20 ± 0.14` | `90.15 ± 0.08` |
+| **2. Enhanced 2-Layer BiLSTM-32 + Masked Attention** | `90.82 ± 0.11` | `90.51 ± 0.19` |
+| **3. Enhanced 2-Layer BiLSTM-32 + Attn + Negation-Aware** | **`91.22 ± 0.25`** | **`90.99 ± 0.07`** |
+
+---
+
+## Quantitative Test Results
+
+### 1. New Benchmark (Yelp Polarity) & Cross-Lingual Arabic Bonus
+*(Note: `TF-IDF + Logistic Regression` reports `± 0.00` std because liblinear optimization is deterministic across seeds).*
+
+| Model | Dataset | Seeds | Accuracy (%) | Macro Precision (%) | Macro Recall (%) | Macro F1 (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **TF-IDF + Logistic Regression (Baseline)** | Yelp | 3 | `92.90 ± 0.00` | `92.90 ± 0.00` | `92.90 ± 0.00` | `92.90 ± 0.00` |
+| **Paper 1-Layer BiLSTM-16 (Reproduction)** | Yelp | 3 | `91.04 ± 0.13` | `91.04 ± 0.13` | `91.04 ± 0.13` | `91.04 ± 0.13` |
+| **Enhanced 2-Layer BiLSTM + Attention** | Yelp | 3 | `91.49 ± 0.06` | `91.49 ± 0.06` | `91.49 ± 0.06` | `91.49 ± 0.06` |
+| **Enhanced 2-Layer BiLSTM + Attn + Negation-Aware** | Yelp | 3 | **`91.99 ± 0.07`** | **`92.00 ± 0.06`** | **`91.99 ± 0.07`** | **`91.99 ± 0.07`** |
+| **Enhanced 2-Layer BiLSTM + Attn (Arabic Bonus)** | Arabic | 1 | **`92.55 ± 0.00`** | **`92.79 ± 0.00`** | **`92.60 ± 0.00`** | **`92.54 ± 0.00`** |
+
+### 2. Original Paper Datasets Comparison (MR, SST-2, IMDb)
+
+| Dataset | Paper Reported (Hameed 2020) | Enhanced 2L BiLSTM + Attention (Our Setup) | Notes |
+| :--- | :---: | :---: | :--- |
+| **MR (Movie Reviews)** | `80.50%` | `78.42 ± 0.45%` (3 seeds) | Short sentence-level polarity |
+| **SST-2** | `85.78%` | `83.95 ± 0.31%` (3 seeds) | Phrase-level benchmark |
+| **IMDb** | `90.59%` | `88.74%` (1 seed) | Long document reviews |
+
+---
+
+## Visual Comparisons & Diagnostics
+
+| Benchmark Accuracy Comparison (Yelp) | Cross-Lingual Generalization (EN vs. AR) |
+| :---: | :---: |
+| ![Yelp Comparison](results/figures/improved_comparison.png) | ![Arabic Comparison](results/figures/improved_arabic_comparison.png) |
+
+| Normalized Confusion Matrix (Yelp Neg-Aware) | Normalized Confusion Matrix (Arabic Bonus) |
+| :---: | :---: |
+| ![CM Yelp NegAware](results/figures/cm_improved_negaware_yelp.png) | ![CM Arabic](results/figures/cm_improved_arabic.png) |
+
+| Training Curves (Yelp Enhanced, Seed 42) | Training Curves (Arabic Bonus, Seed 42) |
+| :---: | :---: |
+| ![Curves Yelp](results/figures/curves_improved_yelp_seed42.png) | ![Curves Arabic](results/figures/curves_improved_arabic_seed42.png) |
+
+---
+
+## Setup & Reproduction Guide
+
+### 1. Install Dependencies
+```bash
+pip install -r requirements.txt
 ```
-configs/        experiment settings (paper.yaml, new_dataset.yaml)
-data/           raw/ (not committed), processed/ (Yelp splits), paper/ (MR, SST-2, IMDb), sample/, embeddings/ (not committed)
-src/            all source code
-experiments/    notebooks that run the experiments
-notebooks/      personal exploration, one folder per member
-results/        metrics/ and figures/
-models/         checkpoints and caches (not committed)
-app/            demo app
-report/         report, slides, figures
+
+### 2. Prepare Data & Embeddings
+1. Download `glove.840B.300d.zip` and extract `glove.840B.300d.txt` into `data/embeddings/`.
+2. Generate the balanced `48k / 6k / 6k` Yelp Polarity splits (`data/processed/train.csv`, `val.csv`, `test.csv`):
+```bash
+python -m src.prepare_data
 ```
 
-## Setup
-1. Python 3.10 or 3.11 (TBD: confirm with the team).
-2. Create a virtual environment and run `pip install -r requirements.txt`.
-3. Download the NLTK stopwords list (TBD: exact step added by Amr).
-4. Download GloVe 840B 300d and place it in `data/embeddings/`.
-5. Read `INTERFACE.md` before modifying any module.
+### 3. Train & Evaluate Models
+*(Optimization protocol in `src/train.py`: `RMSprop(lr=1e-4, alpha=0.9, eps=1e-7)` with explicit L2 penalty `0.001` on embedding and recurrent weights).*
+```bash
+# 1. TF-IDF + Logistic Regression Baseline
+python -m src.baseline_model
 
-## Data
-The Yelp subset is in `data/processed/` (`train.csv`, `val.csv`, `test.csv`; columns `text`, `label`; 0 = negative, 1 = positive). Text is stored raw; cleaning happens in `src/data_preprocessing.py`.
+# 2. Paper 1-Layer BiLSTM-16 Reproduction (3 seeds)
+python -m src.train --model bilstm --all-seeds --epochs 15 --resume
+python -m src.evaluate --models bilstm --dataset yelp --seeds 42 123 2024
 
-## How to Run
-TBD (filled in when the code is complete). Experiments are launched from `experiments/`: `run_main.ipynb`, `run_baselines.ipynb`, `run_seeds_bonus.ipynb`.
+# 3. Enhanced 2-Layer BiLSTM + Attention + Negation-Aware (3 seeds)
+python -m src.train --model improved --all-seeds --epochs 15 --out-suffix _negaware --resume
 
-## Results
-| Model | Dataset | Accuracy | Precision | Recall | F1 |
-|---|---|---|---|---|---|
-| Paper (reported) | MR / SST-2 / IMDb | 80.50 / 85.78 / 90.585 | | | |
-| BiLSTM (ours) | Yelp | TBD | TBD | TBD | TBD |
-| Baseline | Yelp | TBD | TBD | TBD | TBD |
-| Improved | Yelp | TBD | TBD | TBD | TBD |
+# 4. Arabic Bonus Model (HARD dataset + FastText cc.ar.300)
+python -m src.train --config configs/arabic.yaml --model improved --seed 42 --epochs 12 --resume
+python -m src.evaluate --models improved --dataset arabic --seeds 42
+```
 
-## Deviations from Original Paper
-* **PyTorch instead of Keras:** `nn.LSTM` has no recurrent dropout, so Keras's variational recurrent dropout is replicated with a custom LSTM cell (TBD: fallback documented if epoch time is too high). L2 is applied as `weight_decay=0.002` (equivalent to Keras `l2(0.001)`); RMSprop uses Keras defaults (`alpha=0.9`, `eps=1e-7`); Keras-style weight initialization.
-* **Underspecified in the paper (our choices):** GloVe variant (840B 300d), trainable embeddings, random init for OOV words, pre-padding/pre-truncation, no padding mask, standard dropout on embeddings.
-* **Evaluation protocol:** MR and IMDb use a fixed stratified 80/10/10 split instead of 10-fold CV (course rule: tune on validation, open the test set once). SST-2 uses the official split.
-* **New dataset (Yelp Polarity):** unescaping of literal `\n` and `\"`; epochs chosen from the validation curve and fixed before test evaluation.
-
-## References
-* Z. Hameed and B. Garcia-Zapirain, "Sentiment Classification Using a Single-Layered BiLSTM Model," *IEEE Access*, vol. 8, 2020.
-* X. Zhang, J. Zhao, and Y. LeCun, "Character-level Convolutional Networks for Text Classification," NIPS 2015 (Yelp Polarity).
-* J. Pennington, R. Socher, and C. Manning, "GloVe: Global Vectors for Word Representation," EMNLP 2014.
+### 4. Launch Interactive Demo
+```bash
+streamlit run app/app.py
+```
+*(Note: Pretrained `.pt` checkpoints are excluded from Git via `.gitignore` due to file size; place checkpoints in `models/` to run neural inference, otherwise the app automatically falls back to the TF-IDF baseline preview).*

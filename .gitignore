@@ -6,3 +6,10 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+*.pt
+*.pth
+*.npz
+models/cache/
+data/embeddings/
+data/processed/

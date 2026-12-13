@@ -49,7 +49,8 @@ training:
   optimizer_params:
     alpha: 0.9
     eps: 1.0e-7
-  weight_decay: 0.002           # L2 regularization on embedding & LSTM kernels
+  l2_reg: 0.001                 # Explicit L2 penalty (0.001 * sum(w^2)) in train.py loss (matches Keras l2(0.001))
+  # weight_decay: 0.002         # Ignored by train.py in favor of explicit L2 penalty above
   loss: "BCEWithLogitsLoss"
   batch_size: 64
   epochs: 70

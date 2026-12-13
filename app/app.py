@@ -44,12 +44,6 @@ CKPT_MODE = {
     "improved": "paper",
 }
 
-EXPECTED_IMPROVED_FIGS = [
-    ("cm_improved_yelp.png", "Normalized Confusion Matrix (Enhanced Model on Yelp)"),
-    ("curves_improved_yelp_seed42.png", "Training & Validation Curves (Enhanced Model on Yelp)"),
-    ("improved_comparison.png", "Paper BiLSTM vs. Enhanced Model Comparison (Yelp)"),
-    ("improved_paper_datasets.png", "Benchmark Evaluation on Paper Datasets (MR, SST-2, IMDb)"),
-]
 IMG_EXTS = {".png", ".jpg", ".jpeg"}
 ARABIC_NEG_WORDS = {
     "لا", "لم", "لن", "ليس", "ليست", "ليسوا", "مش", "ما", "غير", "بدون", "بلا",
@@ -199,13 +193,13 @@ hr { border-color: var(--line) !important; }
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none !important; }
 
 /* ---------- Inputs ---------- */
-.stTextArea textarea {
+.stTextArea textarea, .stTextInput input {
     background-color: var(--surface) !important; color: var(--text) !important;
     border: 1px solid var(--line) !important; border-radius: 14px !important;
     font-size: 1rem !important; line-height: 1.6 !important;
 }
-.stTextArea textarea::placeholder { color: var(--muted) !important; }
-.stTextArea textarea:focus { border-color: var(--gold) !important; box-shadow: 0 0 0 2px rgba(245,184,75,0.22) !important; }
+.stTextArea textarea::placeholder, .stTextInput input::placeholder { color: var(--muted) !important; }
+.stTextArea textarea:focus, .stTextInput input:focus { border-color: var(--gold) !important; box-shadow: 0 0 0 2px rgba(245,184,75,0.22) !important; }
 
 [data-baseweb="select"] > div { background-color: var(--surface-2) !important; border: 1px solid var(--line) !important; border-radius: 10px !important; }
 [data-baseweb="select"] div, [data-baseweb="select"] span, [data-baseweb="select"] svg { color: var(--text) !important; fill: var(--text) !important; }
@@ -335,11 +329,6 @@ table.tbl tr:hover td { background: rgba(245,184,75,0.05); }
 .opt div { font-size: 0.86rem; color: var(--muted); padding: 3px 0; }
 .opt b { color: var(--text); }
 .opt code { font-size: 0.8rem; }
-
-.missing { background: var(--surface); border: 1px dashed #3a4868; border-radius: 14px; padding: 1rem 1.2rem; margin-bottom: 0.9rem; }
-.missing .m-t { font-weight: 600; color: var(--text); }
-.missing .m-p { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--gold); margin: 6px 0 4px 0; }
-.missing .m-s { font-size: 0.75rem; color: var(--muted); }
 </style>
 """, unsafe_allow_html=True)
 
@@ -394,6 +383,7 @@ def get_locked_mode(ckpt_path: Path) -> str:
         return "improved"
     return CKPT_MODE[get_ckpt_family(ckpt_path)]
 
+
 def find_checkpoints():
     if not MODELS_DIR.exists():
         return []
@@ -405,9 +395,9 @@ def find_checkpoints():
             and "cache" not in p.parts
             and "resume" not in p.parts
             and "baseline" not in p.name.lower()
-            and ("yelp" in p.name.lower() or p.name.startswith("bilstm_") or p.name.startswith("improved_"))
+            and ("yelp" in p.name.lower() or "arabic" in p.name.lower() or p.name.startswith("bilstm_") or p.name.startswith("improved_"))
         ):
-            if "improved" in p.name.lower() and not has_improved_seed42:
+            if "improved_yelp" in p.name.lower() and not has_improved_seed42:
                 continue
             files.append(p)
     return sorted(files, key=lambda p: (p.name != "bilstm_yelp_seed42.pt", p.name))
@@ -609,10 +599,10 @@ st.markdown(compact("""
     <div class="hero-top">
         <span class="tag">IEEE Access 2020</span>
         <span class="tag tag-soft">Hameed &amp; Garcia-Zapirain</span>
-        <span class="tag tag-soft">PyTorch · Yelp Polarity</span>
+        <span class="tag tag-soft">PyTorch · Yelp Polarity &amp; Arabic HARD</span>
     </div>
-    <h1>Sentim<em>AI</em> — Single-layer BiLSTM reproduction on Yelp Polarity, with an attention-based improved model</h1>
-    <p>Single-layer BiLSTM reproduction on Yelp Polarity, with an attention-based improved model trained on a balanced 60,000-review Yelp benchmark.</p>
+    <h1>Sentim<em>AI</em> — Bilingual Neural Sentiment Studio</h1>
+    <p>Single-layer BiLSTM reproduction on Yelp Polarity, extended with a 2-layer BiLSTM + Additive Attention model, negation-aware preprocessing, and cross-lingual Arabic generalization.</p>
     <div class="hero-spectrum"></div>
 </div>
 """), unsafe_allow_html=True)
@@ -640,8 +630,8 @@ with st.expander("Model & Hyperparameter Controls", expanded=True):
     with ctrl1:
         clean_mode = st.selectbox(
             "Preprocessing Pipeline",
-            ["paper", "improved"],
-            index=0 if locked_mode == "paper" else 1,
+            ["paper", "improved", "arabic"],
+            index=["paper", "improved", "arabic"].index(locked_mode),
             disabled=(chosen is not None),
             help="Locked to CKPT_MODE when a trained checkpoint is loaded so vocabulary indices always match.",
         )
@@ -650,9 +640,9 @@ with st.expander("Model & Hyperparameter Controls", expanded=True):
             "Sequence Length (max_len)",
             min_value=40,
             max_value=400,
-            value=default_max_len,
+            value=150 if locked_mode == "arabic" else default_max_len,
             step=10,
-            help=f"Trained default from config: {default_max_len}",
+            help=f"Trained default from config: {default_max_len} (150 for Arabic)",
         )
 
 if chosen is not None:
@@ -674,9 +664,9 @@ active_family = get_ckpt_family(chosen) if (not preview_mode and chosen is not N
 if not preview_mode and model is not None:
     backbone_name = "2-layer BiLSTM + Attention" if active_family == "improved" else "BiLSTM-16"
     backbone_desc = (
-        "GloVe 840B 300d + Additive Attention"
-        if active_family == "improved"
-        else "GloVe 840B 300d + dual pooling"
+        "FastText cc.ar.300 + Attention"
+        if clean_mode == "arabic"
+        else ("GloVe 840B 300d + Additive Attention" if active_family == "improved" else "GloVe 840B 300d + dual pooling")
     )
     non_emb_params = sum(p.numel() for n, p in model.named_parameters() if not n.startswith("embedding"))
     params_display = f"{non_emb_params:,}"
@@ -688,7 +678,7 @@ else:
 st.write("")
 k1, k2, k3, k4 = st.columns(4)
 with k1:
-    st.markdown(compact('<div class="kpi" style="--accent:#38bdf8"><div class="kpi-tag">Benchmark Dataset</div><div class="kpi-num">48K / 6K / 6K</div><div class="kpi-desc">Balanced Yelp Polarity · seed 42</div></div>'), unsafe_allow_html=True)
+    st.markdown(compact('<div class="kpi" style="--accent:#38bdf8"><div class="kpi-tag">Benchmark Datasets</div><div class="kpi-num">60K EN / 38K AR</div><div class="kpi-desc">Balanced Yelp Polarity &amp; Arabic HARD</div></div>'), unsafe_allow_html=True)
 with k2:
     st.markdown(compact(f'<div class="kpi" style="--accent:#a78bfa"><div class="kpi-tag">Neural Backbone</div><div class="kpi-num">{_html.escape(backbone_name)}</div><div class="kpi-desc">{_html.escape(backbone_desc)}</div></div>'), unsafe_allow_html=True)
 with k3:
@@ -759,21 +749,29 @@ with tab1:
             except Exception as e:
                 st.error(f"Arabic model error: {e}")
         else:
-            st.warning("Arabic bonus model (`models/improved_arabic_seed42.pt`) is not found yet. Train it in Colab and place it in `models/`.")
+            st.warning("Arabic bonus model (`models/improved_arabic_seed42.pt`) is not found yet.")
     elif review_input.strip():
+        active_en_mode = "paper" if clean_mode == "arabic" else clean_mode
+        active_en_model, active_en_vocab = model, vocab
+        if clean_mode == "arabic" and (MODELS_DIR / "improved_yelp_seed42_negaware.pt").exists():
+            active_en_model, active_en_vocab = load_real_model(
+                str(MODELS_DIR / "improved_yelp_seed42_negaware.pt"), "improved"
+            )
+            active_en_mode = "improved"
+
         paper_cleaned = clean_text_paper(review_input)
         imp_cleaned = clean_text_improved(review_input)
 
-        if preview_mode:
-            prob = predict_preview(review_input, preview, clean_mode)
-            pred_fn = lambda t: predict_preview(t, preview, clean_mode)
+        if preview_mode or active_en_model is None:
+            prob = predict_preview(review_input, preview, active_en_mode)
+            pred_fn = lambda t: predict_preview(t, preview, active_en_mode)
         else:
-            prob = predict_real(review_input, model, vocab, clean_mode, int(max_len))
-            pred_fn = lambda t: predict_real(t, model, vocab, clean_mode, int(max_len))
+            prob = predict_real(review_input, active_en_model, active_en_vocab, active_en_mode, int(max_len))
+            pred_fn = lambda t: predict_real(t, active_en_model, active_en_vocab, active_en_mode, int(max_len))
 
-        imp_df = compute_word_contributions(review_input, prob, pred_fn, clean_mode)
+        imp_df = compute_word_contributions(review_input, prob, pred_fn, active_en_mode)
 
-        # Optional side-by-side comparison when paper & improved checkpoints exist
+        # Side-by-side comparison across all 3 Yelp model variants
         paper_ckpt = MODELS_DIR / "bilstm_yelp_seed42.pt"
         imp_ckpt = MODELS_DIR / "improved_yelp_seed42.pt"
         neg_ckpt = MODELS_DIR / "improved_yelp_seed42_negaware.pt"
@@ -805,13 +803,17 @@ with tab1:
             except Exception:
                 pass
 
-
         st.write("")
         col_left, col_right = st.columns([1.05, 1.35], gap="large")
 
         with col_left:
-            section("Classification Verdict", f"Active checkpoint: {chosen.name if chosen else 'Preview'}")
-            render_verdict(prob, clean_mode)
+            active_label = (
+                "improved_yelp_seed42_negaware.pt (auto-switched for English)"
+                if clean_mode == "arabic"
+                else (chosen.name if chosen else "Preview")
+            )
+            section("Classification Verdict", f"Active checkpoint: {active_label}")
+            render_verdict(prob, active_en_mode)
 
             st.write("")
             section("Token-Level Attribution", "Change in P(Positive) when the token is removed")
@@ -851,9 +853,9 @@ with tab1:
                 st.caption("Not enough tokens for attribution.")
 
         with col_right:
-            section("Attribution Heatmap", f"Active pipeline ({clean_mode}) tokens shaded by prediction impact")
+            section("Attribution Heatmap", f"Active pipeline ({active_en_mode}) tokens shaded by prediction impact")
             with st.container(border=True):
-                active_tokens = (paper_cleaned if clean_mode == "paper" else imp_cleaned).split()
+                active_tokens = (paper_cleaned if active_en_mode == "paper" else imp_cleaned).split()
                 if active_tokens:
                     render_token_heatmap(active_tokens, imp_df)
                 else:
@@ -886,13 +888,13 @@ with tab1:
                 else:
                     st.code("(empty -> mapped to <UNK>)")
                 st.caption(f"Retained tokens: **{len(i_tokens)}** / `{max_len}`")
-                st.info("للتوضيح، الموديلات المتدربة بتستخدم الـ pipeline المحددة في الـ yaml")
-    else:
+                st.info("Note: Each trained checkpoint strictly enforces the preprocessing pipeline specified in its YAML configuration.")
+
         st.info("Enter a review above or click one of the preset buttons to inspect predictions.")
 
 # ================= TAB 2: BENCHMARKS ================= #
 with tab2:
-    section("Quantitative Results", "Mean ± Std across seeds 42, 123, 2024")
+    section("Quantitative Results", "Mean ± Std across seeds 42, 123, 2024 (Yelp) & seed 42 (Arabic)")
     summary_path = METRICS_DIR / "summary_results.csv"
     if summary_path.exists():
         html_table(pd.read_csv(summary_path))
@@ -911,7 +913,7 @@ with tab2:
 
     with c_hist:
         section("Training Curves (Accuracy & Loss)")
-        hist_files = sorted(METRICS_DIR.glob("*_yelp_*_history.csv")) if METRICS_DIR.exists() else []
+        hist_files = sorted(METRICS_DIR.glob("*_history.csv")) if METRICS_DIR.exists() else []
         if hist_files:
             sel_hist = st.selectbox("Select training run", hist_files, format_func=lambda p: p.name)
             hdf = pd.read_csv(sel_hist).set_index("epoch")
@@ -920,10 +922,10 @@ with tab2:
             st.caption("Loss (`train_loss`, `val_loss`)")
             st.line_chart(hdf[["train_loss", "val_loss"]], height=180)
         else:
-            st.info("Awaiting `*_yelp_*_history.csv` from training runs.")
+            st.info("Awaiting `*_history.csv` from training runs.")
 
     st.divider()
-    section("Evaluation Figures")
+    section("Paper Reproduction Evaluation Figures")
     main_imgs, improved_imgs = list_figures()
     if main_imgs:
         render_image_grid(main_imgs, cols=2)
@@ -932,48 +934,39 @@ with tab2:
 
 # ================= TAB 3: ENHANCED MODEL & BONUS ================= #
 with tab3:
-    section("Model Enhancement & Bonus Comparisons", "Yelp Polarity & Paper Benchmarks (MR, SST-2, IMDb)")
-
-    yelp_improved_imgs = [p for p in improved_imgs if "yelp" in p.name.lower()]
-    paper_improved_imgs = [p for p in improved_imgs if "yelp" not in p.name.lower()]
-
-    section("Yelp: Paper vs Improved")
-    if yelp_improved_imgs:
-        render_image_grid(yelp_improved_imgs, cols=2)
-    else:
-        st.info("Awaiting Yelp enhanced figures (`*improved*yelp*.png`) in `results/figures/`.")
+    section("Complete Benchmark Summary Table", "All 5 evaluated models across Yelp Polarity (3 seeds) & Arabic Reviews (seed 42)")
+    summary_path = METRICS_DIR / "summary_results.csv"
+    if summary_path.exists():
+        html_table(pd.read_csv(summary_path))
 
     st.divider()
-    section("Paper datasets", "Benchmark evaluation on MR, SST-2, and IMDb")
+    section("Model Comparisons & Cross-Lingual Results", "Yelp Ablation Study & English vs. Arabic Generalization")
+
+    comp_imgs = [
+        p for p in [
+            FIG_DIR / "improved_comparison.png",
+            FIG_DIR / "improved_arabic_comparison.png",
+            FIG_DIR / "cm_improved_negaware_yelp.png",
+            FIG_DIR / "cm_improved_arabic.png",
+            FIG_DIR / "cm_improved_yelp.png",
+            FIG_DIR / "curves_improved_yelp_seed42.png",
+            FIG_DIR / "curves_improved_arabic_seed42.png",
+            FIG_DIR / "improved_paper_datasets.png",
+        ] if p.exists()
+    ]
+    if comp_imgs:
+        render_image_grid(comp_imgs, cols=2)
 
     improved_csvs = (
         sorted(p for p in METRICS_DIR.glob("*improved*.csv") if not p.name.endswith("_history.csv"))
         if METRICS_DIR.exists() else []
     )
     if improved_csvs:
+        st.divider()
+        section("Paper Datasets Benchmark (MR, SST-2, IMDb)")
         for csv_p in improved_csvs:
-            if csv_p.name == "improved_comparison.csv":
-                st.markdown("**Paper Datasets Benchmark Comparison (`improved_comparison.csv` — MR, SST-2, IMDb)**")
-            else:
-                st.markdown(f"**`{csv_p.name}`**")
             html_table(pd.read_csv(csv_p))
             st.write("")
-
-    if paper_improved_imgs:
-        render_image_grid(paper_improved_imgs, cols=2)
-        st.divider()
-
-    found_names = {p.name for p in improved_imgs}
-    missing_items = [(fn, desc) for fn, desc in EXPECTED_IMPROVED_FIGS if fn not in found_names]
-    if missing_items:
-        cols = st.columns(2)
-        for idx, (fname, desc) in enumerate(missing_items):
-            with cols[idx % 2]:
-                st.markdown(compact(
-                    f'<div class="missing"><div class="m-t">{_html.escape(desc)}</div>'
-                    f'<div class="m-p">results/figures/{_html.escape(fname)}</div>'
-                    f'<div class="m-s">Awaiting figure file</div></div>'
-                ), unsafe_allow_html=True)
 
 # ================= TAB 4: ARCHITECTURE & AUDIT ================= #
 with tab4:
@@ -989,10 +982,10 @@ with tab4:
             ("Linear Classifier", "(B,)", "Linear(64 -> 1) logits + BCEWithLogitsLoss"),
         ]
         improved_stages = [
-            ("Input Sequence", "(B, 250)", "Pre-padded / pre-truncated indices (<PAD>=0, <UNK>=1)"),
-            ("Word Embedding", "(B, 250, 300)", "GloVe 840B 300d + Dropout(0.2)"),
-            ("2-Layer BiLSTM", "(B, 250, 64)", "BiLSTM طبقتين بـ 32 وحدة لكل اتجاه، الخرج (B, 250, 64)"),
-            ("Masked Attention", "(B, 64)", "Attention: Linear(64 -> 1) + softmax بالـ mask"),
+            ("Input Sequence", "(B, 250 / 150)", "Pre-padded / pre-truncated indices (<PAD>=0, <UNK>=1)"),
+            ("Word Embedding", "(B, L, 300)", "GloVe 840B 300d (EN) / FastText cc.ar.300 (AR) + Dropout(0.2)"),
+            ("2-Layer BiLSTM", "(B, L, 64)", "2-layer BiLSTM with 32 units/direction, output shape (B, L, 64)"),
+            ("Masked Attention", "(B, 64)", "Additive attention: Linear(64 -> 1) + padding mask + Softmax"),
             ("Classifier Head", "(B,)", "Dropout(0.2) -> Linear(64 -> 1) logits + BCEWithLogitsLoss"),
         ]
         stages = improved_stages if active_family == "improved" else paper_stages
@@ -1009,24 +1002,23 @@ with tab4:
         flow += "</div>"
         st.markdown(compact(flow), unsafe_allow_html=True)
 
-        section("Optimization Protocol", "src/train.py & configs/new_dataset.yaml")
+        section("Optimization Protocol", "src/train.py & configs/")
         st.markdown(compact("""
         <div class="opt">
             <div><b>Optimizer:</b> <code>RMSprop(lr=1e-4, alpha=0.9, eps=1e-7)</code></div>
-            <div><b>Regularization:</b> L2 صريح <code>0.001</code> على الـ embedding وأوزان الـ LSTM داخل الـ loss</div>
+            <div><b>Regularization:</b> Explicit L2 penalty <code>0.001</code> on embedding and LSTM weights added to loss</div>
             <div><b>Batch size &amp; seeds:</b> <code>64</code> · multi-seed <code>[42, 123, 2024]</code></div>
         </div>
         """), unsafe_allow_html=True)
 
     with col_data:
-        section("Yelp Polarity Preprocessing Audit")
+        section("Preprocessing & Dataset Audit")
         audit_df = pd.DataFrame([
-            {"Metric": "Total Subset Size", "Paper Mode": "60,000 reviews", "Improved Mode": "60,000 reviews"},
-            {"Metric": "Train / Val / Test", "Paper Mode": "48,000 / 6,000 / 6,000", "Improved Mode": "48,000 / 6,000 / 6,000"},
-            {"Metric": "Empty Rows After Clean", "Paper Mode": "0 (0.00%)", "Improved Mode": "0 (0.00%)"},
-            {"Metric": "Mean Token Length", "Paper Mode": "67.8 words", "Improved Mode": "69.8 words"},
-            {"Metric": "95th Percentile Length", "Paper Mode": "188 words", "Improved Mode": "194 words"},
-            {"Metric": "98th Percentile Length", "Paper Mode": "256 words", "Improved Mode": "264 words"},
-            {"Metric": "Fixed max_len", "Paper Mode": "250 tokens", "Improved Mode": "250 tokens"},
+            {"Metric": "Total Subset Size", "Yelp (Paper / Improved)": "60,000 reviews", "Arabic HARD Bonus": "38,000 reviews"},
+            {"Metric": "Train / Val / Test", "Yelp (Paper / Improved)": "48,000 / 6,000 / 6,000", "Arabic HARD Bonus": "30,000 / 4,000 / 4,000"},
+            {"Metric": "Pretrained Embeddings", "Yelp (Paper / Improved)": "GloVe 840B 300d", "Arabic HARD Bonus": "FastText cc.ar.300d"},
+            {"Metric": "Empty Rows After Clean", "Yelp (Paper / Improved)": "0 (0.00%)", "Arabic HARD Bonus": "0 (0.00%)"},
+            {"Metric": "Mean Token Length", "Yelp (Paper / Improved)": "67.8 / 69.8 words", "Arabic HARD Bonus": "~42 words"},
+            {"Metric": "Fixed max_len", "Yelp (Paper / Improved)": "250 tokens", "Arabic HARD Bonus": "150 tokens"},
         ])
         html_table(audit_df)
