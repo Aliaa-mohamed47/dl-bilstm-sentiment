@@ -1,10 +1,10 @@
-# SentimAI — Bilingual Neural Sentiment Analysis (BiLSTM + Attention + Negation-Awareness)
+﻿# SentimAI â€” Bilingual Neural Sentiment Analysis (BiLSTM + Attention + Negation-Awareness)
 
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Live_Studio-ff4b4b?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![Datasets](https://img.shields.io/badge/Benchmarks-Yelp_%7C_HARD_Arabic_%7C_MR_%7C_SST2_%7C_IMDb-34d399)](#quantitative-results)
 
-A full reproduction and architectural extension of **Hameed & Garcia-Zapirain (IEEE Access, 2020)** — *"Sentiment Classification Using a Single-Layered BiLSTM Model"*.  
+A full reproduction and architectural extension of **Hameed & Garcia-Zapirain (IEEE Access, 2020)** â€” *"Sentiment Classification Using a Single-Layered BiLSTM Model"*.  
 Beyond reproducing the original paper on a balanced **60,000-review Yelp Polarity** benchmark (a new public dataset not used in the original paper, which evaluated on MR, SST-2, and IMDb) across three random seeds (`42, 123, 2024`), this project introduces:
 
 1. **Architectural Enhancement:** A **2-Layer BiLSTM (32 units/direction) + Masked Additive Attention** pooling mechanism.
@@ -18,10 +18,10 @@ Beyond reproducing the original paper on a balanced **60,000-review Yelp Polarit
 
 | English Negation Comparison & Attribution | Arabic Sentiment & Negation Detection |
 | :---: | :---: |
-| ![English Demo](results/screenshots/demo_english_negation.png) | ![Arabic Demo](results/screenshots/demo_arabic.png) |
+| ![English Demo](results/screenshots/demo_english_negation.png?v=2) | ![Arabic Demo](results/screenshots/demo_arabic.png?v=2) |
 
 ### Benchmarks & Model Comparison Tab
-![Benchmarks Demo](results/screenshots/demo_benchmarks.png)
+![Benchmarks Demo](results/screenshots/demo_benchmarks.png?v=2)
 
 ---
 
@@ -42,31 +42,31 @@ All architectural and preprocessing decisions were validated strictly on the **Y
 
 | Model Variant (Yelp Validation Split) | Best Val Accuracy (%) | Final Epoch Val Accuracy (%) |
 | :--- | :---: | :---: |
-| **1. Paper 1-Layer BiLSTM-16 (`paper` cleaning)** | `90.20 ± 0.14` | `90.15 ± 0.08` |
-| **2. Enhanced 2-Layer BiLSTM-32 + Masked Attention** | `90.82 ± 0.11` | `90.51 ± 0.19` |
-| **3. Enhanced 2-Layer BiLSTM-32 + Attn + Negation-Aware** | **`91.22 ± 0.25`** | **`90.99 ± 0.07`** |
+| **1. Paper 1-Layer BiLSTM-16 (`paper` cleaning)** | `90.20 Â± 0.14` | `90.15 Â± 0.08` |
+| **2. Enhanced 2-Layer BiLSTM-32 + Masked Attention** | `90.82 Â± 0.11` | `90.51 Â± 0.19` |
+| **3. Enhanced 2-Layer BiLSTM-32 + Attn + Negation-Aware** | **`91.22 Â± 0.25`** | **`90.99 Â± 0.07`** |
 
 ---
 
 ## Quantitative Test Results
 
 ### 1. New Benchmark (Yelp Polarity) & Cross-Lingual Arabic Bonus
-*(Note: `TF-IDF + Logistic Regression` reports `± 0.00` std because liblinear optimization is deterministic across seeds).*
+*(Note: `TF-IDF + Logistic Regression` reports `Â± 0.00` std because liblinear optimization is deterministic across seeds).*
 
 | Model | Dataset | Seeds | Accuracy (%) | Macro Precision (%) | Macro Recall (%) | Macro F1 (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **TF-IDF + Logistic Regression (Baseline)** | Yelp | 3 | `92.90 ± 0.00` | `92.90 ± 0.00` | `92.90 ± 0.00` | `92.90 ± 0.00` |
-| **Paper 1-Layer BiLSTM-16 (Reproduction)** | Yelp | 3 | `91.04 ± 0.13` | `91.04 ± 0.13` | `91.04 ± 0.13` | `91.04 ± 0.13` |
-| **Enhanced 2-Layer BiLSTM + Attention** | Yelp | 3 | `91.49 ± 0.06` | `91.49 ± 0.06` | `91.49 ± 0.06` | `91.49 ± 0.06` |
-| **Enhanced 2-Layer BiLSTM + Attn + Negation-Aware** | Yelp | 3 | **`91.99 ± 0.07`** | **`92.00 ± 0.06`** | **`91.99 ± 0.07`** | **`91.99 ± 0.07`** |
-| **Enhanced 2-Layer BiLSTM + Attn (Arabic Bonus)** | Arabic | 1 | **`92.55 ± 0.00`** | **`92.79 ± 0.00`** | **`92.60 ± 0.00`** | **`92.54 ± 0.00`** |
+| **TF-IDF + Logistic Regression (Baseline)** | Yelp | 3 | `92.90 Â± 0.00` | `92.90 Â± 0.00` | `92.90 Â± 0.00` | `92.90 Â± 0.00` |
+| **Paper 1-Layer BiLSTM-16 (Reproduction)** | Yelp | 3 | `91.04 Â± 0.13` | `91.04 Â± 0.13` | `91.04 Â± 0.13` | `91.04 Â± 0.13` |
+| **Enhanced 2-Layer BiLSTM + Attention** | Yelp | 3 | `91.49 Â± 0.06` | `91.49 Â± 0.06` | `91.49 Â± 0.06` | `91.49 Â± 0.06` |
+| **Enhanced 2-Layer BiLSTM + Attn + Negation-Aware** | Yelp | 3 | **`91.99 Â± 0.07`** | **`92.00 Â± 0.06`** | **`91.99 Â± 0.07`** | **`91.99 Â± 0.07`** |
+| **Enhanced 2-Layer BiLSTM + Attn (Arabic Bonus)** | Arabic | 1 | **`92.55 Â± 0.00`** | **`92.79 Â± 0.00`** | **`92.60 Â± 0.00`** | **`92.54 Â± 0.00`** |
 
 ### 2. Original Paper Datasets Comparison (MR, SST-2, IMDb)
 
 | Dataset | Paper Reported (Hameed 2020) | Enhanced 2L BiLSTM + Attention (Our Setup) | Notes |
 | :--- | :---: | :---: | :--- |
-| **MR (Movie Reviews)** | `80.50%` | `78.42 ± 0.45%` (3 seeds) | Short sentence-level polarity |
-| **SST-2** | `85.78%` | `83.95 ± 0.31%` (3 seeds) | Phrase-level benchmark |
+| **MR (Movie Reviews)** | `80.50%` | `78.42 Â± 0.45%` (3 seeds) | Short sentence-level polarity |
+| **SST-2** | `85.78%` | `83.95 Â± 0.31%` (3 seeds) | Phrase-level benchmark |
 | **IMDb** | `90.59%` | `88.74%` (1 seed) | Long document reviews |
 
 ---
@@ -75,15 +75,15 @@ All architectural and preprocessing decisions were validated strictly on the **Y
 
 | Benchmark Accuracy Comparison (Yelp) | Cross-Lingual Generalization (EN vs. AR) |
 | :---: | :---: |
-| ![Yelp Comparison](results/figures/improved_comparison.png) | ![Arabic Comparison](results/figures/improved_arabic_comparison.png) |
+| ![Yelp Comparison](results/figures/improved_comparison.png?v=2) | ![Arabic Comparison](results/figures/improved_arabic_comparison.png?v=2) |
 
 | Normalized Confusion Matrix (Yelp Neg-Aware) | Normalized Confusion Matrix (Arabic Bonus) |
 | :---: | :---: |
-| ![CM Yelp NegAware](results/figures/cm_improved_negaware_yelp.png) | ![CM Arabic](results/figures/cm_improved_arabic.png) |
+| ![CM Yelp NegAware](results/figures/cm_improved_negaware_yelp.png?v=2) | ![CM Arabic](results/figures/cm_improved_arabic.png?v=2) |
 
 | Training Curves (Yelp Enhanced, Seed 42) | Training Curves (Arabic Bonus, Seed 42) |
 | :---: | :---: |
-| ![Curves Yelp](results/figures/curves_improved_yelp_seed42.png) | ![Curves Arabic](results/figures/curves_improved_arabic_seed42.png) |
+| ![Curves Yelp](results/figures/curves_improved_yelp_seed42.png?v=2) | ![Curves Arabic](results/figures/curves_improved_arabic_seed42.png?v=2) |
 
 ---
 
