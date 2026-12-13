@@ -1,0 +1,55 @@
+experiment_name: "arabic_reviews_bonus"
+dataset: "arabic"
+model_name: "improved"
+framework: "pytorch"
+seeds: [42]
+
+data:
+  train_path: "data/processed/arabic_train.csv"
+  val_path: "data/processed/arabic_val.csv"
+  test_path: "data/processed/arabic_test.csv"
+  max_len: 150
+  padding: "pre"
+  truncating: "pre"
+
+preprocessing:
+  mode: "arabic"
+  keep_negations: true
+
+embedding:
+  type: "fasttext"
+  variant: "cc.ar.300"
+  glove_path: "data/embeddings/cc.ar.300.vec"
+  embedding_dim: 300
+  freeze: false
+  oov_init: "random_normal"
+  min_freq: 2
+  pad_idx: 0
+  unk_idx: 1
+
+model:
+  hidden_size: 32
+  num_layers: 2
+  bidirectional: true
+  emb_dropout: 0.2
+  dropout: 0.2
+  l2_reg: 0.001
+  pooling: ["attention"]
+  use_mask: true
+
+training:
+  optimizer: "RMSprop"
+  lr: 0.0001
+  optimizer_params:
+    alpha: 0.9
+    eps: 1.0e-7
+  l2: 0.001
+  loss: "BCEWithLogitsLoss"
+  batch_size: 64
+  epochs: 12
+
+paths:
+  models_dir: "models"
+  cache_dir: "models/cache"
+  metrics_dir: "results/metrics"
+  figures_dir: "results/figures"

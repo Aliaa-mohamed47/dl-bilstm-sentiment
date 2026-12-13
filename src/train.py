@@ -88,7 +88,8 @@ def _output_paths(cfg: dict[str, Any], model_name: str, seed: int, suffix: str) 
     models_dir = Path(paths_cfg.get("models_dir", "models"))
     checkpoint_dir = Path(paths_cfg.get("checkpoint_dir", models_dir))
     metrics_dir = Path(paths_cfg.get("metrics_dir", "results/metrics"))
-    stem = f"{model_name}_{DATASET_NAME}_seed{seed}{suffix}"
+    dataset_name = cfg.get("dataset", DATASET_NAME)
+    stem = f"{model_name}_{dataset_name}_seed{seed}{suffix}"
     return OutputPaths(
         predictions=metrics_dir / f"{stem}.npz",
         history=metrics_dir / f"{stem}_history.csv",

@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.data_preprocessing import clean_text_paper, clean_text_improved, preprocess_text
+from src.data_preprocessing import clean_text_paper, clean_text_improved, clean_text_arabic, preprocess_text
 from src.dataset_loader import encode
 from src.bilstm_model import build_model as build_paper_model
 
@@ -38,21 +38,31 @@ METRICS_DIR = ROOT / "results" / "metrics"
 TRAIN_CSV = ROOT / "data" / "processed" / "train.csv"
 CFG_PATH = ROOT / "configs" / "new_dataset.yaml"
 
+# Locked preprocessing mode per trained model family (matches configs/new_dataset.yaml)
+CKPT_MODE = {
+    "bilstm": "paper",
+    "improved": "paper",
+}
+
 EXPECTED_IMPROVED_FIGS = [
-    ("cm_improved_yelp.png", "Normalized Confusion Matrix (Enhanced Model)"),
-    ("curves_improved_yelp_seed42.png", "Training & Validation Loss/Accuracy Curves"),
-    ("improved_comparison.png", "Paper BiLSTM vs. Enhanced Model Comparison"),
-    ("improved_paper_datasets.png", "Benchmark Evaluation (MR, SST-2, IMDb)"),
+    ("cm_improved_yelp.png", "Normalized Confusion Matrix (Enhanced Model on Yelp)"),
+    ("curves_improved_yelp_seed42.png", "Training & Validation Curves (Enhanced Model on Yelp)"),
+    ("improved_comparison.png", "Paper BiLSTM vs. Enhanced Model Comparison (Yelp)"),
+    ("improved_paper_datasets.png", "Benchmark Evaluation on Paper Datasets (MR, SST-2, IMDb)"),
 ]
 IMG_EXTS = {".png", ".jpg", ".jpeg"}
-NEG_WORDS = {"not", "no", "never", "neither", "nor", "against", "but", "however"}
+ARABIC_NEG_WORDS = {
+    "لا", "لم", "لن", "ليس", "ليست", "ليسوا", "مش", "ما", "غير", "بدون", "بلا",
+    "لكن", "ولكن", "بس", "الا", "ضد"
+}
+NEG_WORDS = {"not", "no", "never", "neither", "nor", "against", "but", "however"} | ARABIC_NEG_WORDS
 
 EXAMPLES = {
     "Strong Positive": "The pork shoulder and shrimp ceviche were outstanding! Friendly staff, fast service, and great atmosphere. Definitely coming back.",
     "Strong Negative": "Terrible hostess experience. The food arrived cold after waiting 45 minutes and the manager was completely rude. Never again.",
     "Negation ('no complaints')": "We visited three times this month. Service takes a little long, but the food is delicious and we have no complaints at all.",
-    "Negation ('not good')": "Honestly, the pasta was not good at all and the restaurant was not clean. Don't waste your money here.",
-    "Mixed Contrast": "I loved the appetizers and drinks, however the main course was overly salty and disappointing.",
+    "Arabic Positive": "المكان تحفة والخدمة سريعة جداً والأكل طعمه ممتاز، أكيد هرجع تاني.",
+    "Arabic Negation": "الخدمة مش وحشة بس الأكل وصل بارد والتعامل مكانش أحسن حاجة.",
 }
 
 # Palette (kept in one place so charts match the CSS)
@@ -144,7 +154,7 @@ hr { border-color: var(--line) !important; }
 }
 .tag-soft { color: var(--muted); border-color: var(--line); background: transparent; }
 .hero h1 {
-    margin: 0; font-size: 2.5rem; line-height: 1.1; font-weight: 800;
+    margin: 0; font-size: 2.3rem; line-height: 1.15; font-weight: 800;
     color: var(--text) !important;
 }
 .hero h1 em { font-style: normal; color: var(--gold); }
@@ -165,7 +175,7 @@ hr { border-color: var(--line) !important; }
 .kpi:hover { transform: translateY(-2px); border-color: rgba(245,184,75,0.55); }
 .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent, var(--gold)); }
 .kpi-tag { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
-.kpi-num { font-family: 'Sora', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--text); margin: 0.3rem 0 0.15rem 0; }
+.kpi-num { font-family: 'Sora', sans-serif; font-size: 1.35rem; font-weight: 700; color: var(--text); margin: 0.3rem 0 0.15rem 0; }
 .kpi-desc { font-size: 0.78rem; color: var(--muted); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--accent, var(--gold)); box-shadow: 0 0 8px var(--accent, var(--gold)); }
 
@@ -372,21 +382,40 @@ def load_yaml_cfg():
     return {"model": {}, "embedding": {}, "data": {"max_len": 250}}
 
 
+def get_ckpt_family(ckpt_path: Path) -> str:
+    return "improved" if "improved" in ckpt_path.name.lower() else "bilstm"
+
+
+def get_locked_mode(ckpt_path: Path) -> str:
+    name = ckpt_path.name.lower()
+    if "arabic" in name:
+        return "arabic"
+    if "negaware" in name:
+        return "improved"
+    return CKPT_MODE[get_ckpt_family(ckpt_path)]
+
 def find_checkpoints():
     if not MODELS_DIR.exists():
         return []
-    files = [
-        p for p in MODELS_DIR.rglob("*")
-        if p.suffix in {".pt", ".pth"}
-        and "cache" not in p.parts
-        and "baseline" not in p.name.lower()
-        and ("yelp" in p.name.lower() or p.name.startswith("bilstm_") or p.name.startswith("improved_"))
-    ]
+    has_improved_seed42 = (MODELS_DIR / "improved_yelp_seed42.pt").exists()
+    files = []
+    for p in MODELS_DIR.rglob("*"):
+        if (
+            p.suffix in {".pt", ".pth"}
+            and "cache" not in p.parts
+            and "resume" not in p.parts
+            and "baseline" not in p.name.lower()
+            and ("yelp" in p.name.lower() or p.name.startswith("bilstm_") or p.name.startswith("improved_"))
+        ):
+            if "improved" in p.name.lower() and not has_improved_seed42:
+                continue
+            files.append(p)
     return sorted(files, key=lambda p: (p.name != "bilstm_yelp_seed42.pt", p.name))
 
 
 def resolve_vocab_path(mode: str) -> Path:
     candidates = [
+        CACHE_DIR / f"arabic_{mode}" / "vocab.json",
         CACHE_DIR / f"yelp_{mode}" / "vocab.json",
         CACHE_DIR / f"vocab_{mode}.json",
         CACHE_DIR / "vocab.json",
@@ -397,7 +426,7 @@ def resolve_vocab_path(mode: str) -> Path:
     raise FileNotFoundError(f"Vocabulary JSON not found in {CACHE_DIR} for mode='{mode}'.")
 
 
-@st.cache_resource(show_spinner="Loading BiLSTM checkpoint...")
+@st.cache_resource(show_spinner="Loading checkpoint...")
 def load_real_model(ckpt_path: str, mode: str):
     vocab_file = resolve_vocab_path(mode)
     with open(vocab_file, "r", encoding="utf-8") as f:
@@ -429,7 +458,7 @@ def load_preview_model():
         from sklearn.linear_model import LogisticRegression
 
         df = pd.read_csv(TRAIN_CSV)
-        texts = [preprocess_text(t, mode="improved") for t in df["text"].fillna("").astype(str)]
+        texts = [preprocess_text(t, mode="paper") for t in df["text"].fillna("").astype(str)]
         vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2, max_features=80_000)
         X = vec.fit_transform(texts)
         clf = LogisticRegression(C=1.0, solver="liblinear", max_iter=500, random_state=42)
@@ -442,12 +471,13 @@ def load_preview_model():
 def predict_real(text: str, model, vocab: dict, mode: str, max_len: int) -> float:
     tokens = preprocess_text(text, mode=mode).split()
     x = encode([tokens], vocab, max_len)
+    xt = torch.from_numpy(x).long()
     with torch.no_grad():
-        logit = model(torch.from_numpy(x).long())
+        logit = model(xt, (xt != 0).float())
         return float(torch.sigmoid(logit).item())
 
 
-def predict_preview(text: str, preview, mode: str = "improved") -> float:
+def predict_preview(text: str, preview, mode: str = "paper") -> float:
     cleaned = preprocess_text(text, mode=mode)
     if preview is None:
         pos = {"good", "great", "amazing", "excellent", "love", "loved", "perfect", "friendly", "delicious", "best", "outstanding"}
@@ -476,27 +506,32 @@ def compute_word_contributions(text: str, base_prob: float, predict_fn, mode: st
 # --------------------------------------------------------------------------- #
 # Visual components
 # --------------------------------------------------------------------------- #
-def looks_english(text: str) -> bool:
-    """The model is English-only; flag input that is mostly non-Latin letters."""
+def detect_language(text: str) -> str:
+    """Return 'en', 'ar', or 'unsupported'."""
     letters = [c for c in text if c.isalpha()]
     if not letters:
-        return True
+        return "en"
     latin = sum(1 for c in letters if c.isascii())
-    return latin / len(letters) >= 0.5
+    arabic = sum(1 for c in letters if "\u0600" <= c <= "\u06FF")
+    if arabic / len(letters) >= 0.5:
+        return "ar"
+    if latin / len(letters) >= 0.5:
+        return "en"
+    return "unsupported"
 
 
 def render_unsupported():
     st.markdown(compact("""
     <div class="verdict warn">
         <div class="v-label">Input not supported</div>
-        <div class="v-word">ENGLISH ONLY</div>
-        <div class="v-meta">This model was trained on English Yelp reviews with English GloVe embeddings.
-        Non-English words all map to &lt;UNK&gt;, so any score would be meaningless. Please enter an English review.</div>
+        <div class="v-word">ENGLISH OR ARABIC ONLY</div>
+        <div class="v-meta">This studio supports English reviews (Yelp GloVe models) and Arabic reviews (Arabic FastText bonus model).
+        Please enter a review in English or Arabic.</div>
     </div>
     """), unsafe_allow_html=True)
 
 
-def render_verdict(prob: float, mode: str):
+def render_verdict(prob: float, mode: str, title: str = "Model verdict"):
     is_pos = prob >= 0.5
     conf = (prob if is_pos else 1.0 - prob) * 100.0
     low_note = (
@@ -507,7 +542,7 @@ def render_verdict(prob: float, mode: str):
     pos_pct = min(max(prob * 100.0, 2.0), 98.0)
     st.markdown(compact(f"""
     <div class="verdict {cls}">
-        <div class="v-label">Model verdict</div>
+        <div class="v-label">{_html.escape(title)}</div>
         <div class="v-row">
             <div class="v-word">{word}</div>
             <div class="v-conf"><b>{conf:.1f}%</b><span>confidence</span></div>
@@ -576,9 +611,8 @@ st.markdown(compact("""
         <span class="tag tag-soft">Hameed &amp; Garcia-Zapirain</span>
         <span class="tag tag-soft">PyTorch · Yelp Polarity</span>
     </div>
-    <h1>Sentim<em>AI</em> — reading the <em>negation</em> the paper threw away</h1>
-    <p>A PyTorch reproduction of the single-layer BiLSTM sentiment classifier, extended with a negation-aware
-    pipeline and a custom variational recurrent dropout cell, trained on a balanced 60,000-review Yelp benchmark.</p>
+    <h1>Sentim<em>AI</em> — Single-layer BiLSTM reproduction on Yelp Polarity, with an attention-based improved model</h1>
+    <p>Single-layer BiLSTM reproduction on Yelp Polarity, with an attention-based improved model trained on a balanced 60,000-review Yelp benchmark.</p>
     <div class="hero-spectrum"></div>
 </div>
 """), unsafe_allow_html=True)
@@ -598,17 +632,18 @@ with st.expander("Model & Hyperparameter Controls", expanded=True):
     with ctrl3:
         if checkpoints:
             chosen = st.selectbox("Active Checkpoint (.pt)", checkpoints, format_func=lambda p: p.name)
-            inferred_mode = "improved" if "improved" in chosen.name.lower() else "paper"
+            locked_mode = get_locked_mode(chosen)
         else:
             st.selectbox("Active Checkpoint (.pt)", ["Baseline Preview (TF-IDF + LogReg)"], disabled=True)
-            inferred_mode = "improved"
+            locked_mode = "paper"
 
     with ctrl1:
         clean_mode = st.selectbox(
             "Preprocessing Pipeline",
             ["paper", "improved"],
-            index=0 if inferred_mode == "paper" else 1,
-            help="Automatically matched to checkpoint training mode (paper vs. improved).",
+            index=0 if locked_mode == "paper" else 1,
+            disabled=(chosen is not None),
+            help="Locked to CKPT_MODE when a trained checkpoint is loaded so vocabulary indices always match.",
         )
     with ctrl2:
         max_len = st.slider(
@@ -631,20 +666,35 @@ if load_error:
 
 preview_mode = model is None
 preview = load_preview_model() if preview_mode else None
+active_family = get_ckpt_family(chosen) if (not preview_mode and chosen is not None) else "bilstm"
 
 # --------------------------------------------------------------------------- #
-# KPI cards
+# KPI cards (computed directly from loaded model)
 # --------------------------------------------------------------------------- #
+if not preview_mode and model is not None:
+    backbone_name = "2-layer BiLSTM + Attention" if active_family == "improved" else "BiLSTM-16"
+    backbone_desc = (
+        "GloVe 840B 300d + Additive Attention"
+        if active_family == "improved"
+        else "GloVe 840B 300d + dual pooling"
+    )
+    non_emb_params = sum(p.numel() for n, p in model.named_parameters() if not n.startswith("embedding"))
+    params_display = f"{non_emb_params:,}"
+else:
+    backbone_name = "TF-IDF + LogReg"
+    backbone_desc = "Fallback preview (no .pt loaded)"
+    params_display = "N/A"
+
 st.write("")
 k1, k2, k3, k4 = st.columns(4)
 with k1:
     st.markdown(compact('<div class="kpi" style="--accent:#38bdf8"><div class="kpi-tag">Benchmark Dataset</div><div class="kpi-num">48K / 6K / 6K</div><div class="kpi-desc">Balanced Yelp Polarity · seed 42</div></div>'), unsafe_allow_html=True)
 with k2:
-    st.markdown(compact('<div class="kpi" style="--accent:#a78bfa"><div class="kpi-tag">Neural Backbone</div><div class="kpi-num">BiLSTM-16</div><div class="kpi-desc">GloVe 840B 300d + dual pooling</div></div>'), unsafe_allow_html=True)
+    st.markdown(compact(f'<div class="kpi" style="--accent:#a78bfa"><div class="kpi-tag">Neural Backbone</div><div class="kpi-num">{_html.escape(backbone_name)}</div><div class="kpi-desc">{_html.escape(backbone_desc)}</div></div>'), unsafe_allow_html=True)
 with k3:
-    st.markdown(compact('<div class="kpi" style="--accent:#34d399"><div class="kpi-tag">Trainable Params</div><div class="kpi-num">~40.6K</div><div class="kpi-desc">Excluding embedding table</div></div>'), unsafe_allow_html=True)
+    st.markdown(compact(f'<div class="kpi" style="--accent:#34d399"><div class="kpi-tag">Trainable Params</div><div class="kpi-num">{_html.escape(params_display)}</div><div class="kpi-desc">Excluding embedding table</div></div>'), unsafe_allow_html=True)
 with k4:
-    eng_title = "BiLSTM Active" if not preview_mode else "Baseline Preview"
+    eng_title = f"{backbone_name} Active" if not preview_mode else "Baseline Preview"
     eng_sub = chosen.name if (not preview_mode and chosen) else "Awaiting models/*.pt"
     eng_color = "#34d399" if not preview_mode else "#f5b84b"
     st.markdown(compact(f'<div class="kpi" style="--accent:{eng_color}"><div class="kpi-tag">Inference Engine</div><div class="kpi-num"><span class="dot"></span>{_html.escape(eng_title)}</div><div class="kpi-desc">{_html.escape(eng_sub)}</div></div>'), unsafe_allow_html=True)
@@ -671,17 +721,45 @@ with tab1:
         if col.button(label_btn, width="stretch"):
             st.session_state.review_text = ex_text
 
-    review_input = st.text_area(
+    review_input = st.text_input(
         "Review Input",
         key="review_text",
-        height=110,
-        placeholder="Type or paste an English customer review...",
+        placeholder="Type an English or Arabic review and press Enter...",
         label_visibility="collapsed",
     )
 
-    if review_input.strip() and not looks_english(review_input):
+    lang = detect_language(review_input) if review_input.strip() else "en"
+
+    if review_input.strip() and lang == "unsupported":
         st.write("")
         render_unsupported()
+    elif review_input.strip() and lang == "ar":
+        ar_ckpt = MODELS_DIR / "improved_arabic_seed42.pt"
+        ar_cleaned = clean_text_arabic(review_input)
+        st.write("")
+        if ar_ckpt.exists():
+            try:
+                ar_mod, ar_voc = load_real_model(str(ar_ckpt), "arabic")
+                ar_prob = predict_real(review_input, ar_mod, ar_voc, "arabic", 150)
+                ar_pred_fn = lambda t: predict_real(t, ar_mod, ar_voc, "arabic", 150)
+                ar_imp_df = compute_word_contributions(review_input, ar_prob, ar_pred_fn, "arabic")
+
+                col_l, col_r = st.columns([1.05, 1.35], gap="large")
+                with col_l:
+                    section("Arabic Classification Verdict", f"Active checkpoint: {ar_ckpt.name}")
+                    render_verdict(ar_prob, "arabic", title="Arabic 2L BiLSTM + Attention")
+                with col_r:
+                    section("Arabic Attribution Heatmap", "Tokens shaded by prediction impact (Negation-Aware Arabic)")
+                    with st.container(border=True):
+                        ar_tokens = ar_cleaned.split()
+                        if ar_tokens:
+                            render_token_heatmap(ar_tokens, ar_imp_df)
+                        else:
+                            st.code("(empty -> mapped to <UNK>)")
+            except Exception as e:
+                st.error(f"Arabic model error: {e}")
+        else:
+            st.warning("Arabic bonus model (`models/improved_arabic_seed42.pt`) is not found yet. Train it in Colab and place it in `models/`.")
     elif review_input.strip():
         paper_cleaned = clean_text_paper(review_input)
         imp_cleaned = clean_text_improved(review_input)
@@ -695,11 +773,44 @@ with tab1:
 
         imp_df = compute_word_contributions(review_input, prob, pred_fn, clean_mode)
 
+        # Optional side-by-side comparison when paper & improved checkpoints exist
+        paper_ckpt = MODELS_DIR / "bilstm_yelp_seed42.pt"
+        imp_ckpt = MODELS_DIR / "improved_yelp_seed42.pt"
+        neg_ckpt = MODELS_DIR / "improved_yelp_seed42_negaware.pt"
+        if not preview_mode and paper_ckpt.exists() and imp_ckpt.exists():
+            try:
+                p_mod, p_voc = load_real_model(str(paper_ckpt), "paper")
+                i_mod, i_voc = load_real_model(str(imp_ckpt), "paper")
+                p_prob = predict_real(review_input, p_mod, p_voc, "paper", int(max_len))
+                i_prob = predict_real(review_input, i_mod, i_voc, "paper", int(max_len))
+                st.write("")
+                if neg_ckpt.exists():
+                    n_mod, n_voc = load_real_model(str(neg_ckpt), "improved")
+                    n_prob = predict_real(review_input, n_mod, n_voc, "improved", int(max_len))
+                    section("Side-by-Side Comparison on Yelp (Seed 42)", "Paper BiLSTM-16 vs. Enhanced vs. Enhanced + Negation-Aware")
+                    c1, c2, c3 = st.columns(3, gap="medium")
+                    with c1:
+                        render_verdict(p_prob, "paper", title="1 · Paper BiLSTM-16")
+                    with c2:
+                        render_verdict(i_prob, "paper", title="2 · 2L BiLSTM + Attn")
+                    with c3:
+                        render_verdict(n_prob, "improved", title="3 · + Negation-Aware")
+                else:
+                    section("Side-by-Side Comparison on Yelp (Seed 42)", "Paper BiLSTM-16 vs. 2-layer BiLSTM + Attention")
+                    cmp_l, cmp_r = st.columns(2, gap="large")
+                    with cmp_l:
+                        render_verdict(p_prob, "paper", title="Paper BiLSTM-16")
+                    with cmp_r:
+                        render_verdict(i_prob, "paper", title="2-layer BiLSTM + Attention")
+            except Exception:
+                pass
+
+
         st.write("")
         col_left, col_right = st.columns([1.05, 1.35], gap="large")
 
         with col_left:
-            section("Classification Verdict")
+            section("Classification Verdict", f"Active checkpoint: {chosen.name if chosen else 'Preview'}")
             render_verdict(prob, clean_mode)
 
             st.write("")
@@ -775,6 +886,7 @@ with tab1:
                 else:
                     st.code("(empty -> mapped to <UNK>)")
                 st.caption(f"Retained tokens: **{len(i_tokens)}** / `{max_len}`")
+                st.info("للتوضيح، الموديلات المتدربة بتستخدم الـ pipeline المحددة في الـ yaml")
     else:
         st.info("Enter a review above or click one of the preset buttons to inspect predictions.")
 
@@ -798,14 +910,17 @@ with tab2:
             st.info("No baseline tuning file found.")
 
     with c_hist:
-        section("BiLSTM Training Curves")
-        hist_files = sorted(METRICS_DIR.glob("bilstm_*_history.csv")) if METRICS_DIR.exists() else []
+        section("Training Curves (Accuracy & Loss)")
+        hist_files = sorted(METRICS_DIR.glob("*_yelp_*_history.csv")) if METRICS_DIR.exists() else []
         if hist_files:
             sel_hist = st.selectbox("Select training run", hist_files, format_func=lambda p: p.name)
-            hdf = pd.read_csv(sel_hist)
-            st.line_chart(hdf.set_index("epoch")[["train_acc", "val_acc"]], height=230)
+            hdf = pd.read_csv(sel_hist).set_index("epoch")
+            st.caption("Accuracy (`train_acc`, `val_acc`)")
+            st.line_chart(hdf[["train_acc", "val_acc"]], height=180)
+            st.caption("Loss (`train_loss`, `val_loss`)")
+            st.line_chart(hdf[["train_loss", "val_loss"]], height=180)
         else:
-            st.info("Awaiting `bilstm_yelp_seed*_history.csv` from training runs.")
+            st.info("Awaiting `*_yelp_*_history.csv` from training runs.")
 
     st.divider()
     section("Evaluation Figures")
@@ -817,8 +932,19 @@ with tab2:
 
 # ================= TAB 3: ENHANCED MODEL & BONUS ================= #
 with tab3:
-    section("Model Enhancement & Paper Benchmarks", "MR, SST-2, IMDb")
-    st.caption("Automatically renders all enhanced model figures and metric tables placed in `results/figures/` and `results/metrics/`.")
+    section("Model Enhancement & Bonus Comparisons", "Yelp Polarity & Paper Benchmarks (MR, SST-2, IMDb)")
+
+    yelp_improved_imgs = [p for p in improved_imgs if "yelp" in p.name.lower()]
+    paper_improved_imgs = [p for p in improved_imgs if "yelp" not in p.name.lower()]
+
+    section("Yelp: Paper vs Improved")
+    if yelp_improved_imgs:
+        render_image_grid(yelp_improved_imgs, cols=2)
+    else:
+        st.info("Awaiting Yelp enhanced figures (`*improved*yelp*.png`) in `results/figures/`.")
+
+    st.divider()
+    section("Paper datasets", "Benchmark evaluation on MR, SST-2, and IMDb")
 
     improved_csvs = (
         sorted(p for p in METRICS_DIR.glob("*improved*.csv") if not p.name.endswith("_history.csv"))
@@ -826,15 +952,18 @@ with tab3:
     )
     if improved_csvs:
         for csv_p in improved_csvs:
-            st.markdown(f"**`{csv_p.name}`**")
+            if csv_p.name == "improved_comparison.csv":
+                st.markdown("**Paper Datasets Benchmark Comparison (`improved_comparison.csv` — MR, SST-2, IMDb)**")
+            else:
+                st.markdown(f"**`{csv_p.name}`**")
             html_table(pd.read_csv(csv_p))
             st.write("")
 
-    found_names = {p.name for p in improved_imgs}
-    if improved_imgs:
-        render_image_grid(improved_imgs, cols=2)
+    if paper_improved_imgs:
+        render_image_grid(paper_improved_imgs, cols=2)
         st.divider()
 
+    found_names = {p.name for p in improved_imgs}
     missing_items = [(fn, desc) for fn, desc in EXPECTED_IMPROVED_FIGS if fn not in found_names]
     if missing_items:
         cols = st.columns(2)
@@ -851,14 +980,23 @@ with tab4:
     col_arch, col_data = st.columns(2, gap="large")
 
     with col_arch:
-        section("Network Architecture & Tensor Shapes")
-        stages = [
+        section("Network Architecture & Tensor Shapes", f"Active model: {backbone_name}")
+        paper_stages = [
             ("Input Sequence", "(B, 250)", "Pre-padded / pre-truncated indices (<PAD>=0, <UNK>=1)"),
             ("Word Embedding", "(B, 250, 300)", "GloVe 840B 300d + Dropout(0.3)"),
             ("Custom BiLSTM", "(B, 250, 32)", "hidden_size=16/dir, variational recurrent dropout=0.3"),
             ("Dual Global Pool", "(B, 64)", "Concat(GlobalMaxPool(32), GlobalAvgPool(32))"),
             ("Linear Classifier", "(B,)", "Linear(64 -> 1) logits + BCEWithLogitsLoss"),
         ]
+        improved_stages = [
+            ("Input Sequence", "(B, 250)", "Pre-padded / pre-truncated indices (<PAD>=0, <UNK>=1)"),
+            ("Word Embedding", "(B, 250, 300)", "GloVe 840B 300d + Dropout(0.2)"),
+            ("2-Layer BiLSTM", "(B, 250, 64)", "BiLSTM طبقتين بـ 32 وحدة لكل اتجاه، الخرج (B, 250, 64)"),
+            ("Masked Attention", "(B, 64)", "Attention: Linear(64 -> 1) + softmax بالـ mask"),
+            ("Classifier Head", "(B,)", "Dropout(0.2) -> Linear(64 -> 1) logits + BCEWithLogitsLoss"),
+        ]
+        stages = improved_stages if active_family == "improved" else paper_stages
+
         flow = '<div class="flow">'
         for i, (name, shape, spec) in enumerate(stages, 1):
             line = '<div class="stage-line"></div>' if i < len(stages) else ""
@@ -871,11 +1009,11 @@ with tab4:
         flow += "</div>"
         st.markdown(compact(flow), unsafe_allow_html=True)
 
-        section("Optimization Protocol", "configs/new_dataset.yaml")
+        section("Optimization Protocol", "src/train.py & configs/new_dataset.yaml")
         st.markdown(compact("""
         <div class="opt">
             <div><b>Optimizer:</b> <code>RMSprop(lr=1e-4, alpha=0.9, eps=1e-7)</code></div>
-            <div><b>Regularization:</b> L2 <code>weight_decay=0.002</code> on Embedding &amp; LSTM weights only</div>
+            <div><b>Regularization:</b> L2 صريح <code>0.001</code> على الـ embedding وأوزان الـ LSTM داخل الـ loss</div>
             <div><b>Batch size &amp; seeds:</b> <code>64</code> · multi-seed <code>[42, 123, 2024]</code></div>
         </div>
         """), unsafe_allow_html=True)

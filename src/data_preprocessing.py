@@ -5,12 +5,14 @@ import pandas as pd
 import nltk
 from nltk.corpus import stopwords
 
-# Ensure NLTK English stopwords are available
+# Ensure NLTK English and Arabic stopwords are available
 try:
     STOPWORDS = set(stopwords.words("english"))
+    ARABIC_STOPWORDS = set(stopwords.words("arabic"))
 except LookupError:
     nltk.download("stopwords", quiet=True)
     STOPWORDS = set(stopwords.words("english"))
+    ARABIC_STOPWORDS = set(stopwords.words("arabic"))
 
 # Irregular negation contractions (applied via regex before punctuation removal)
 IRREGULAR_NEGATIONS = [
@@ -35,15 +37,15 @@ IRREGULAR_NEGATIONS = [
 
 KEEP_NEGATIONS = {"not", "no", "never", "neither", "nor", "against", "but", "however"}
 
+# Arabic negation and contrast words to preserve (normalized forms)
+KEEP_ARABIC_NEGATIONS = {
+    "لا", "لم", "لن", "ليس", "ليست", "ليسوا", "مش", "ما", "غير", "بدون", "بلا",
+    "لكن", "ولكن", "بس", "الا", "ضد"
+}
+
 
 def clean_text_paper(text: str) -> str:
-    """
-    Exact text preprocessing pipeline from the original paper (Section IV-B):
-    1. Replace literal escape sequences (\\n, \\r, \\t, \\") with spaces.
-    2. Convert text to lowercase.
-    3. Remove all punctuation marks.
-    4. Remove all English NLTK stopwords (no lemmatization or stemming).
-    """
+    """Exact text preprocessing pipeline from the original paper (Section IV-B)."""
     if not isinstance(text, str):
         text = str(text)
 
@@ -55,13 +57,7 @@ def clean_text_paper(text: str) -> str:
 
 
 def clean_text_improved(text: str) -> str:
-    """
-    Enhanced text preprocessing pipeline for the bonus experiment:
-    1. Unescape HTML entities, normalize curly apostrophes, and replace literal escapes.
-    2. Lowercase text and expand negation contractions via regex before punctuation removal.
-    3. Normalize repeated characters exceeding two occurrences (e.g., sooooo -> soo).
-    4. Remove punctuation and digits while preserving negation and contrast words.
-    """
+    """Enhanced text preprocessing pipeline for the bonus experiment."""
     if not isinstance(text, str):
         text = str(text)
 
@@ -70,15 +66,11 @@ def clean_text_improved(text: str) -> str:
     text = text.replace("\\n", " ").replace("\\r", " ").replace("\\t", " ").replace('\\"', " ")
     text = text.lower()
 
-    # Expand negation contractions before stripping punctuation
     for pattern, repl in IRREGULAR_NEGATIONS:
         text = re.sub(pattern, repl, text)
     text = re.sub(r"\b([a-z]+)n't\b", r"\1 not", text)
 
-    # Normalize elongated words (3 or more repeated characters -> 2 characters)
     text = re.sub(r"(.)\1{2,}", r"\1\1", text)
-
-    # Remove punctuation and standalone/embedded digits
     text = text.translate(str.maketrans(string.punctuation, " " * len(string.punctuation)))
     text = re.sub(r"\d+", " ", text)
 
@@ -87,37 +79,43 @@ def clean_text_improved(text: str) -> str:
     return " ".join(tokens)
 
 
+def clean_text_arabic(text: str) -> str:
+    """
+    Arabic Negation-Aware Preprocessing Pipeline:
+    1. Unescape HTML, remove URLs, diacritics (Tashkeel), and Tatweel.
+    2. Normalize Alef (أ/إ/آ -> ا), Ya (ى -> ي), and Ta Marbuta (ة -> ه).
+    3. Normalize elongated characters (3+ -> 2) and strip punctuation/digits.
+    4. Remove Arabic stopwords while preserving negation and contrast words.
+    """
+    if not isinstance(text, str):
+        text = str(text)
+
+    text = html.unescape(text)
+    text = re.sub(r"http\S+|www\.\S+", " ", text)
+    # Remove Tashkeel (diacritics) and Tatweel (ـ)
+    text = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", text)
+    # Orthographic normalization
+    text = re.sub(r"[إأآا]", "ا", text)
+    text = text.replace("ى", "ي").replace("ة", "ه")
+    # Normalize repeated characters (e.g., جمييييل -> جمييل)
+    text = re.sub(r"(.)\1{2,}", r"\1\1", text)
+    # Keep only Arabic letters and whitespace
+    text = re.sub(r"[^\u0600-\u06FF\s]", " ", text)
+
+    ar_stopwords = {re.sub(r"[إأآا]", "ا", w).replace("ى", "ي").replace("ة", "ه") for w in ARABIC_STOPWORDS}
+    ar_stopwords = ar_stopwords - KEEP_ARABIC_NEGATIONS
+
+    tokens = [w for w in text.split() if w not in ar_stopwords and len(w) > 1]
+    return " ".join(tokens)
+
+
 def preprocess_text(text: str, mode: str = "paper") -> str:
-    """Unified team interface: dispatches to 'paper' or 'improved' preprocessing."""
+    """Unified team interface: dispatches to 'paper', 'improved', or 'arabic'."""
     if mode == "paper":
         return clean_text_paper(text)
     elif mode == "improved":
         return clean_text_improved(text)
+    elif mode == "arabic":
+        return clean_text_arabic(text)
     else:
-        raise ValueError(f"Unknown preprocessing mode: {mode}. Use 'paper' or 'improved'.")
-
-
-if __name__ == "__main__":
-    train_df = pd.read_csv("data/processed/train.csv")
-
-    print("=== 1. Sample Comparison: Raw vs Paper vs Improved ===")
-    for i in range(3):
-        raw = train_df["text"].iloc[i]
-        p_txt = clean_text_paper(raw)
-        i_txt = clean_text_improved(raw)
-        print(f"\n[Review {i+1}] (Label: {train_df['label'].iloc[i]})")
-        print("RAW     :", raw[:140])
-        print("PAPER   :", p_txt[:140])
-        print("IMPROVED:", i_txt[:140])
-
-    paper_clean = train_df["text"].apply(clean_text_paper)
-    imp_clean = train_df["text"].apply(clean_text_improved)
-
-    print("\n=== 2. Empty Rows & Length Audit After Cleaning (Train = 48,000) ===")
-    print("Empty rows (paper)   :", (paper_clean.str.strip() == "").sum())
-    print("Empty rows (improved):", (imp_clean.str.strip() == "").sum())
-
-    p_lens = paper_clean.str.split().str.len()
-    i_lens = imp_clean.str.split().str.len()
-    print(f"Paper lengths    -> Mean: {p_lens.mean():.1f} | 95%: {p_lens.quantile(0.95):.0f} | 98%: {p_lens.quantile(0.98):.0f} | Max: {p_lens.max()}")
-    print(f"Improved lengths -> Mean: {i_lens.mean():.1f} | 95%: {i_lens.quantile(0.95):.0f} | 98%: {i_lens.quantile(0.98):.0f} | Max: {i_lens.max()}")
+        raise ValueError(f"Unknown preprocessing mode: {mode}. Use 'paper', 'improved', or 'arabic'.")
