@@ -1,0 +1,10 @@
+Dataset,Model,n,VAL,TEST,TEST - paper
+mr,Paper (reported),,,80.50,
+mr,"Paper model (ours, L2 on embedding)",3,73.89 +- 0.19,75.98 +- 0.29,-4.52
+mr,Improved GloVe BiLSTM (2-layer + attention),3,80.05 +- 0.04,78.07 +- 0.61,-2.43
+sst2,Paper (reported),,,85.78,
+sst2,"Paper model (ours, L2 on embedding)",3,79.09 +- 0.42,79.17 +- 0.25,-6.61
+sst2,Improved GloVe BiLSTM (2-layer + attention),3,82.15 +- 0.24,82.48 +- 0.45,-3.30
+imdb,Paper (reported),,,90.59,
+imdb,"Paper model (ours, L2 on embedding)",1,88.46 +- 0.00,89.16 +- 0.00,-1.43
+imdb,Improved GloVe BiLSTM (2-layer + attention),1,90.92 +- 0.00,91.10 +- 0.00,+0.51
