@@ -18,29 +18,6 @@ The paper was evaluated on MR, SST-2 and IMDb. Here the model is reproduced on a
 
 ---
 
-## Table of Contents
-
-- [SentimAI — Bilingual Neural Sentiment Analysis](#sentimai--bilingual-neural-sentiment-analysis)
-  - [Table of Contents](#table-of-contents)
-  - [🎬 Live Studio Preview](#-live-studio-preview)
-    - [Benchmarks \& Model Comparison Tab](#benchmarks--model-comparison-tab)
-  - [✨ Highlights](#-highlights)
-  - [📦 Datasets \& Pretrained Embeddings](#-datasets--pretrained-embeddings)
-  - [🧪 Validation Ablation Study](#-validation-ablation-study)
-  - [📊 Quantitative Test Results](#-quantitative-test-results)
-    - [1. New benchmark (Yelp Polarity) and cross-lingual Arabic bonus](#1-new-benchmark-yelp-polarity-and-cross-lingual-arabic-bonus)
-    - [2. Paper datasets (SST-2, MR, IMDb), embedding L2 ablation \& DistilBERT extension](#2-paper-datasets-sst-2-mr-imdb-embedding-l2-ablation--distilbert-extension)
-  - [📈 Visual Comparisons \& Diagnostics](#-visual-comparisons--diagnostics)
-  - [🚀 Setup \& Reproduction Guide](#-setup--reproduction-guide)
-    - [1. Install dependencies](#1-install-dependencies)
-    - [2. Prepare data and embeddings](#2-prepare-data-and-embeddings)
-    - [3. Train and evaluate](#3-train-and-evaluate)
-    - [4. Launch the interactive demo](#4-launch-the-interactive-demo)
-  - [👥 Team Contributions](#-team-contributions)
-  - [📚 Reference](#-reference)
-
----
-
 ## 🎬 Live Studio Preview
 
 | English Negation Comparison & Attribution | Arabic Sentiment & Negation Detection |
@@ -61,7 +38,7 @@ The paper was evaluated on MR, SST-2 and IMDb. Here the model is reproduced on a
 | + 2-layer BiLSTM-32 + masked attention | **91.49 ± 0.06 %** |
 | + negation-aware preprocessing | **91.99 ± 0.07 %** |
 | Arabic bonus on HARD (1 seed) | **92.55 %** |
-| TF-IDF + Logistic Regression baseline | 92.90 % |
+| TF-IDF + Logistic Regression baseline | **92.90 %** |
 
 ---
 
@@ -93,7 +70,7 @@ All architectural and preprocessing decisions were validated on the **Yelp valid
 
 ### 1. New benchmark (Yelp Polarity) and cross-lingual Arabic bonus
 
-*`TF-IDF + Logistic Regression` shows `± 0.00` because liblinear is deterministic across seeds. The Arabic run uses a single seed, so no standard deviation is reported.*
+*`TF-IDF + Logistic Regression` shows `± 0.00` because `liblinear` is deterministic across seeds. The Arabic run uses a single seed, so no standard deviation is reported.*
 
 | Model | Dataset | Seeds | Accuracy (%) | Macro Precision (%) | Macro Recall (%) | Macro F1 (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -107,8 +84,8 @@ All architectural and preprocessing decisions were validated on the **Yelp valid
 
 | Class | Precision (%) | Recall (%) | F1 (%) |
 | :--- | :---: | :---: | :---: |
-| Negative | 96.30 | 88.70 | 92.34 |
-| Positive | 89.27 | 96.50 | 92.75 |
+| **Negative** | `96.30` | `88.70` | `92.34` |
+| **Positive** | `89.27` | `96.50` | `92.75` |
 
 ### 2. Paper datasets (SST-2, MR, IMDb), embedding L2 ablation & DistilBERT extension
 
@@ -120,9 +97,9 @@ Additional experiments on the paper datasets using **GloVe 6B 300d** (seeds `42,
 | **MR** | `80.50%` | `75.98 ± 0.29%` (3 seeds) | `78.01 ± 0.31%` (3 seeds) | `78.07 ± 0.61%` (3 seeds) | `83.26 ± 0.12%` (3 seeds) |
 | **IMDb** | `90.59%` | `89.16%` (1 seed) | — | `91.10%` (1 seed; `91.09 ± 0.16%` earlier 3-seed) | `91.54%` (1 seed; `91.61 ± 0.15%` earlier 3-seed) |
 
-* **Embedding L2 finding:** Removing the L2 penalty from the embedding table accounts for most of the test gain over the reproduced paper baseline, while adding 2-layer BiLSTM + attention on top of no-L2 gives minimal extra test change.
-* **Rejected validation ideas on SST-2 (3 seeds unless noted):** Freezing embeddings (`83.07 ± 0.24%`), residual connection between LSTM layers (`82.99 ± 0.42%`), freeze + residual (`82.91 ± 0.66%`), label smoothing 0.1 (`83.03%`, seed 42), 4-head attention (`82.68%`, seed 42), `--prep sst` (`82.38 ± 0.60%`), and model ensembling were all rejected against the pre-set `83.15%` validation acceptance bar.
-* **DistilBERT extension:** Uses pretrained `distilbert-base-uncased` features with a 2-layer BiLSTM (128 units/dir) + attention; reported separately because it uses external pretrained representations.
+- **Embedding L2 finding:** Removing the L2 penalty from the embedding table accounts for most of the test gain over the reproduced paper baseline, while adding 2-layer BiLSTM + attention on top of no-L2 gives minimal extra test change.
+- **Rejected validation ideas on SST-2 (3 seeds unless noted):** Freezing embeddings (`83.07 ± 0.24%`), residual connection between LSTM layers (`82.99 ± 0.42%`), freeze + residual (`82.91 ± 0.66%`), label smoothing 0.1 (`83.03%`, seed 42), 4-head attention (`82.68%`, seed 42), `--prep sst` (`82.38 ± 0.60%`), and model ensembling were all rejected against the pre-set `83.15%` validation acceptance bar.
+- **DistilBERT extension:** Uses pretrained `distilbert-base-uncased` features with a 2-layer BiLSTM (128 units/dir) + attention; reported separately because it uses external pretrained representations.
 
 ---
 
@@ -161,7 +138,7 @@ python -m src.prepare_data
 
 ### 3. Train and evaluate
 
-Optimization protocol (`src/train.py`): `RMSprop(lr=1e-4, alpha=0.9, eps=1e-7)`, batch size 64, with an explicit L2 penalty of `0.001` on the embedding and recurrent weights. Training is resumable (`--resume`).
+Optimization protocol (`src/train.py`): `RMSprop(lr=1e-4, alpha=0.9, eps=1e-7)`, batch size `64`, with an explicit L2 penalty of `0.001` on the embedding and recurrent weights. Training is resumable (`--resume`).
 
 ```bash
 # 1. TF-IDF + Logistic Regression baseline
